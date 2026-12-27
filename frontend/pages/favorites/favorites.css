@@ -1,0 +1,1 @@
+.favorites-page{min-height:40vh}.favorites-page .empty{margin-top:18px}.favorites-page .video-grid:not(:empty)+.empty{display:none}

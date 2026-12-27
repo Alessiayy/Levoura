@@ -1,0 +1,1 @@
+.toast{position:fixed;right:22px;bottom:24px;background:var(--text);color:var(--bg);padding:13px 18px;border-radius:14px;box-shadow:var(--shadow);z-index:100;transform:translateY(30px);opacity:0;transition:.3s}.toast.show{opacity:1;transform:none}.toast[data-type=error]{background:#c74658;color:#fff}

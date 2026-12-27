@@ -1,0 +1,1 @@
+export const demoUser={id:'user_001',name:'Amélie Laurent',username:'@amelie',email:'amelie@example.com',favorites:[],following:['c1','c2'],history:[],subscriptions:[],settings:{theme:'light',autoplay:true,notifications:true,reducedMotion:false}};

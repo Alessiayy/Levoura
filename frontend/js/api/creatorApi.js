@@ -1,0 +1,1 @@
+import {store} from '../state.js';export const creatorApi={list:()=>store.get().creators,save(creator){store.update(s=>{const old=s.creators.find(c=>c.id===creator.id);old?Object.assign(old,creator):s.creators.push(creator)})}};

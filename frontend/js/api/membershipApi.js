@@ -1,0 +1,1 @@
+import {store} from '../state.js';export const membershipApi={activate(record){store.update(s=>{s.user.subscriptions=s.user.subscriptions.filter(x=>x.creatorId!==record.creatorId);s.user.subscriptions.push({...record,status:'active'})})},cancel(creatorId){store.update(s=>{const sub=s.user.subscriptions.find(x=>x.creatorId===creatorId);if(sub)sub.status='cancelled'})}};

@@ -1,0 +1,5 @@
+import fs from 'node:fs';import {createInterface} from 'node:readline/promises';import {stdin as input,stdout as output} from 'node:process';
+if(fs.existsSync('.env'))process.loadEnvFile?.('.env');
+const {connectDatabase,disconnectDatabase}=await import('../backend/config/database.js');const {User}=await import('../backend/models/index.js');const {hashPassword}=await import('../backend/lib/security.js');
+const rl=createInterface({input,output});await connectDatabase();
+try{const email=(await rl.question('Admin email: ')).trim().toLowerCase(),username=(await rl.question('Admin username: ')).trim().toLowerCase(),name=(await rl.question('Admin name: ')).trim(),password=await rl.question('Admin password (10+ chars): ');if(!email.includes('@')||!/^[a-z0-9_]{3,30}$/.test(username)||password.length<10)throw new Error('Invalid email, username, or password.');const hash=await hashPassword(password);await User.findOneAndUpdate({email},{$set:{role:'ADMIN',passwordHash:hash},$setOnInsert:{email,username,name}},{upsert:true,new:true,setDefaultsOnInsert:true});console.log('Administrator is ready.');}finally{rl.close();await disconnectDatabase();}

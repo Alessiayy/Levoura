@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseExternalVideoUrl, parseStreamtapeUrl } from '../backend/services/videoSources.js';
+
+test('normalizes official Streamtape watch links',()=>{const result=parseStreamtapeUrl('https://streamtape.com/v/wg8ad12d3QiJRXG/example.mp4?ignored=1');assert.equal(result.videoId,'wg8ad12d3QiJRXG');assert.equal(result.normalizedUrl,'https://streamtape.com/v/wg8ad12d3QiJRXG');assert.equal(result.embedUrl,'https://streamtape.com/e/wg8ad12d3QiJRXG');});
+test('normalizes official Streamtape embed links',()=>assert.equal(parseStreamtapeUrl('https://www.streamtape.com/e/wg8ad12d3QiJRXG').embedUrl,'https://streamtape.com/e/wg8ad12d3QiJRXG'));
+test('rejects unsupported Streamtape domains',()=>assert.throws(()=>parseStreamtapeUrl('https://evil.example/e/wg8ad12d3QiJRXG'),error=>error.code==='STREAMTAPE_DOMAIN_UNSUPPORTED'));
+test('rejects malformed Streamtape paths and identifiers',()=>{assert.throws(()=>parseStreamtapeUrl('https://streamtape.com/watch/wg8ad12d3QiJRXG'),error=>error.code==='STREAMTAPE_PATTERN_UNSUPPORTED');assert.throws(()=>parseStreamtapeUrl('https://streamtape.com/e/bad'),error=>error.code==='STREAMTAPE_ID_INVALID');});
+test('external video URLs require an explicit host and supported format',()=>{const env={EXTERNAL_VIDEO_HOSTS:'media.example.com'};assert.equal(parseExternalVideoUrl('https://media.example.com/path/video.mp4?token=abc',env).format,'mp4');assert.equal(parseExternalVideoUrl('https://media.example.com/live/stream.m3u8',env).format,'hls');assert.throws(()=>parseExternalVideoUrl('https://other.example/video.mp4',env),error=>error.code==='EXTERNAL_DOMAIN_UNSUPPORTED');assert.throws(()=>parseExternalVideoUrl('https://media.example.com/page.html',env),error=>error.code==='EXTERNAL_FORMAT_UNSUPPORTED');});

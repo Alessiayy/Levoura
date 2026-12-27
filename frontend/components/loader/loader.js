@@ -1,0 +1,1 @@
+let dismissed=false;export function hideLoader(){if(dismissed)return;dismissed=true;const loader=document.querySelector('#loader'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,finish=reduced?250:6800;window.setTimeout(()=>loader?.classList.add('hidden'),finish);window.setTimeout(()=>loader?.remove(),finish+500)}

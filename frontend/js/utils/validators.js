@@ -1,0 +1,1 @@
+export function sanitizeStreamtapeUrl(value){try{const url=new URL(value),parts=url.pathname.split('/').filter(Boolean);if(url.protocol!=='https:'||!['streamtape.com','www.streamtape.com'].includes(url.hostname.toLowerCase())||!['v','e'].includes(parts[0])||!/^[A-Za-z0-9_-]{8,80}$/.test(parts[1]||''))return'';return`https://streamtape.com/e/${parts[1]}`}catch{return''}}

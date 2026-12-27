@@ -1,0 +1,3 @@
+const items=[['home','⌂','Home'],['explore','⌘','Explore'],['creators','◉','Creators'],['favorites','♡','Favorites'],['history','↻','History'],['subscriptions','✦','Memberships']];
+const link=(item,route)=>`<a class="nav-link ${route===item[0]?'active':''}" href="#${item[0]}"><span>${item[1]}</span><span>${item[2]}</span></a>`;
+export function sidebar(route){return `<aside class="sidebar"><a class="brand" href="#home">Levoura <i>✦</i></a><div class="nav-label">Discover</div>${items.slice(0,3).map(x=>link(x,route)).join('')}<div class="nav-label">Your space</div>${items.slice(3).map(x=>link(x,route)).join('')}<div class="sidebar-foot">${link(['settings','⚙','Settings'],route)}${link(['admin','◇','Leader Studio'],route)}</div></aside>`}
