@@ -1,29 +1,836 @@
-import{store}from'./state.js';import{request,auth}from'./api/client.js';import{readRoute,onRouteChange,go}from'./router.js';import{sidebar}from'../components/sidebar/sidebar.js';import{navbar,mobileNavbar}from'../components/navbar/navbar.js';import{openModal,closeModal}from'../components/modal/modal.js';import{toast}from'../components/toast/toast.js';import{hideLoader}from'../components/loader/loader.js';import{sanitizeStreamtapeUrl}from'./utils/validators.js';import{media}from'./seed.js';import{renderHome}from'../pages/home/home.js';import{renderExplore}from'../pages/explore/explore.js';import{renderSearch}from'../pages/search/search.js';import{renderCreators}from'../pages/creators/creators.js';import{renderCreator}from'../pages/creator/creator.js';import{renderVideo}from'../pages/video/video.js';import{renderFavorites}from'../pages/favorites/favorites.js';import{renderHistory}from'../pages/history/history.js';import{renderMemberships}from'../pages/membership/membership.js';import{renderProfile}from'../pages/profile/profile.js';import{renderSettings}from'../pages/settings/settings.js';import{notificationList}from'../pages/notifications/notifications.js';import{renderStudio,videoRows}from'../pages/studio/studio.js';import{videoForm,creatorForm,categoryForm,tierForm}from'../pages/studio/forms.js';
-const pages={home:renderHome,explore:renderExplore,search:renderSearch,creators:renderCreators,creator:renderCreator,video:renderVideo,favorites:renderFavorites,history:renderHistory,subscriptions:renderMemberships,profile:renderProfile,settings:renderSettings,admin:renderStudio};
-const getState=()=>store.get(),findVideo=id=>getState().videos.find(v=>v.id===id),findCreator=id=>getState().creators.find(c=>c.id===id);
-function render(){const route=readRoute(),page=pages[route.name];document.querySelector('#app').innerHTML=`<div class="app-shell ${route.name==='admin'?'admin-shell':''}">${sidebar(route.name)}<main class="main">${navbar(getState(),route.name,route.params.q||'')}<div class="page page-enter">${page?page(getState(),route.params):'<div class="empty"><h2>Page not found</h2><a href="#home">Back home</a></div>'}</div></main>${mobileNavbar(route.name)}</div>`;hideLoader()}
-function recordHistory(id,played=true){store.update(s=>{const previous=s.user.history.find(x=>x.videoId===id),history=s.user.history.filter(x=>x.videoId!==id);history.unshift({videoId:id,watchedAt:new Date().toISOString(),progress:played?Math.min(92,(previous?.progress||10)+18):(previous?.progress||8)});s.user.history=history.slice(0,30)})}
-function joinCreator(id){const creator=findCreator(id);openModal(`Join ${creator.name}`,`<p>Choose a membership. Access activates only after verified payment.</p><form id="membership-form" data-id="${creator.id}" class="tier-choices">${creator.tiers.map((tier,i)=>`<label class="tier-choice"><input type="radio" name="tier" value="${tier.id}" ${i===0?'checked':''}><span><strong>${tier.name}</strong><small>₹${tier.price} / month · ${tier.features.join(', ')}</small></span></label>`).join('')}<button class="btn btn-primary">Continue to secure checkout</button></form>`)}
-function confirmAction(title,text,action,id=''){openModal(title,`<p>${text}</p><div class="actions end"><button class="btn" data-close>Cancel</button><button class="btn danger" data-confirm="${action}|${id}">Confirm</button></div>`)}
-function profileForm(){const user=getState().user;openModal('Edit profile',`<form id="profile-form" class="form-grid"><div class="field"><label>Name</label><input name="name" value="${user.name}"></div><div class="field"><label>Username</label><input name="username" value="${user.username}"></div><div class="field full"><label>Email</label><input name="email" type="email" value="${user.email}"></div><div class="field full"><label>Avatar URL</label><input name="avatar" value="${user.avatar}"></div><button class="btn btn-primary">Save profile</button></form>`)}
-function authForm(){openModal('Welcome to Levoura',`<form id="auth-form" class="form-grid"><div class="field full"><label>Email</label><input name="email" type="email" required autocomplete="email"></div><div class="field full"><label>Password</label><input name="password" type="password" minlength="10" required autocomplete="current-password"></div><button class="btn btn-primary">Sign in</button></form><p class="muted">New here?</p><form id="register-form" class="form-grid"><div class="field"><label>Name</label><input name="name" required></div><div class="field"><label>Username</label><input name="username" pattern="[a-z0-9_]{3,30}" required></div><div class="field full"><label>Email</label><input name="email" type="email" required></div><div class="field full"><label>Password</label><input name="password" type="password" minlength="10" required></div><button class="btn">Create account</button></form>`)}
-document.addEventListener('click',event=>{if(event.target.closest('[data-auth]'))authForm()});
-document.addEventListener('click',event=>{if(event.target.closest('[data-add-video]')&&getState().user.role==='ADMIN')queueMicrotask(()=>{const form=document.querySelector('#video-form');if(!form||form.elements.creatorId)return;const field=document.createElement('div');field.className='field full';field.innerHTML=`<label>Creator owner</label><select name="creatorId" required>${getState().creators.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select>`;form.prepend(field)})});
-document.addEventListener('click',async event=>{const button=event.target.closest('[data-favorite],[data-follow],[data-play]');if(!button)return;if(!getState().user.id){event.preventDefault();event.stopImmediatePropagation();return authForm()}event.preventDefault();event.stopImmediatePropagation();try{if(button.dataset.favorite){const id=button.dataset.favorite,on=getState().user.favorites.includes(id);await request(`/me/favorites/${id}`,{method:on?'DELETE':'PUT'})}if(button.dataset.follow){const id=button.dataset.follow,on=getState().user.following.includes(id);await request(`/me/follows/${id}`,{method:on?'DELETE':'PUT'})}if(button.dataset.play){const id=button.dataset.play;const playback=await request(`/videos/${id}/playback`);await request(`/me/history/${id}`,{method:'PUT',body:{progressSeconds:0,completed:false}});if(playback.url)window.open(playback.url,'_blank','noopener')}await store.hydrate();render()}catch(error){toast(error.message,'error')}},true);
-document.addEventListener('submit',async event=>{if(!['auth-form','register-form'].includes(event.target.id))return;event.preventDefault();event.stopImmediatePropagation();const form=event.target,data=Object.fromEntries(new FormData(form));try{await(form.id==='auth-form'?auth.login(data):auth.register(data));await store.hydrate();closeModal();toast('✓ Welcome to Levoura');render()}catch(error){toast(error.message,'error')}},true);
-document.addEventListener('submit',async event=>{if(event.target.id!=='profile-form')return;event.preventDefault();event.stopImmediatePropagation();const data=Object.fromEntries(new FormData(event.target));try{await request('/me',{method:'PATCH',body:{name:data.name,username:data.username.replace(/^@/,''),avatarUrl:data.avatar||null}});await store.hydrate();closeModal();toast('✓ Profile saved');render()}catch(error){toast(error.message,'error')}},true);
-function uploadWithProgress(upload,file,progress){return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open(upload.method,upload.url);Object.entries(upload.headers||{}).forEach(([key,value])=>xhr.setRequestHeader(key,value));xhr.upload.onprogress=e=>{if(e.lengthComputable){progress.hidden=false;progress.value=Math.round(e.loaded/e.total*100)}};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(new Error('Cloud upload failed.'));xhr.onerror=()=>reject(new Error('Cloud upload failed.'));xhr.send(file)})}
-document.addEventListener('change',event=>{if(event.target.id!=='video-source')return;const form=event.target.form,source=event.target.value;form.querySelectorAll('[data-source-panel]').forEach(panel=>panel.hidden=panel.dataset.sourcePanel!==source);const file=form.elements.videoFile;if(file)file.required=source==='CLOUD_UPLOAD'&&!form.dataset.id});
-document.addEventListener('input',event=>{if(event.target.name!=='streamtapeUrl')return;const preview=document.querySelector('#streamtape-preview'),embed=sanitizeStreamtapeUrl(event.target.value);preview.hidden=!embed;preview.innerHTML=embed?`<iframe src="${embed}" title="Streamtape preview" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`:''});
-document.addEventListener('submit',async event=>{const form=event.target;if(form.id!=='video-form')return;event.preventDefault();event.stopImmediatePropagation();const data=Object.fromEntries(new FormData(form)),payload={title:data.title,description:data.description,categoryId:data.categoryId,creatorId:data.creatorId||undefined,visibility:data.visibility,sourceType:data.sourceType,streamtapeUrl:data.streamtapeUrl||undefined,externalUrl:data.externalUrl||undefined,status:data.status};try{if(form.dataset.id){await request(`/creator/videos/${form.dataset.id}`,{method:'PATCH',body:payload});toast('✓ Video saved')}else if(data.sourceType==='CLOUD_UPLOAD'){const file=form.elements.videoFile.files[0];if(!file)throw new Error('Choose a video file.');const initialized=await request('/creator/videos',{method:'POST',body:{...payload,mimeType:file.type,bytes:file.size}});await uploadWithProgress(initialized.upload,file,form.querySelector('#upload-progress'));await request(`/creator/videos/${initialized.video.id}/complete`,{method:'POST'});if(data.status==='PUBLISHED')await request(`/creator/videos/${initialized.video.id}`,{method:'PATCH',body:{status:'PUBLISHED'}});toast('✓ Upload complete; processing status saved')}else{await request('/creator/videos',{method:'POST',body:payload});toast('✓ Video saved')}await store.hydrate();closeModal();render()}catch(error){toast(error.message,'error')}},true);
-document.addEventListener('click',event=>{const button=event.target.closest('button,[data-open-video],[data-open-creator]');if(!button)return;const d=button.dataset;if(d.openVideo)go('video',{id:d.openVideo});if(d.openCreator)go('creator',{id:d.openCreator});if(d.favorite){event.stopPropagation();store.update(s=>{const index=s.user.favorites.indexOf(d.favorite);index>=0?s.user.favorites.splice(index,1):s.user.favorites.push(d.favorite)});toast(getState().user.favorites.includes(d.favorite)?'✓ Added to favorites':'Removed from favorites');render()}if(d.follow){store.update(s=>{const index=s.user.following.indexOf(d.follow);index>=0?s.user.following.splice(index,1):s.user.following.push(d.follow)});render()}if(d.join)joinCreator(d.join);if(d.subscribe){const[cid,tid,level]=d.subscribe.split('|');activateMembership(cid,tid,+level)}if(d.play){recordHistory(d.play,true);toast('Demo playback progress saved');render()}if(d.notices!==undefined){store.update(s=>s.notifications.forEach(n=>n.read=true));openModal('Notifications',notificationList(getState()))}if(d.theme!==undefined)toggleSetting('theme');if(d.setting)toggleSetting(d.setting);if(d.filter!==undefined)go('explore',{category:d.filter});if(d.sort){const state=getState(),items=[...state.videos.filter(v=>v.status==='published')].sort(d.sort==='popular'?(a,b)=>b.views-a.views:(a,b)=>new Date(b.publishedAt)-new Date(a.publishedAt));document.querySelector('#explore-grid').innerHTML=items.map(v=>document.createRange().createContextualFragment('')&&'').join('');go('explore')}if(d.clearHistory!==undefined)confirmAction('Clear history?','Remove all local watch progress.','clearHistory');if(d.reset!==undefined)confirmAction('Reset demo data?','Restore the original Levoura content.','reset');if(d.profile!==undefined)profileForm();if(d.addVideo!==undefined)videoForm(getState());if(d.editVideo)videoForm(getState(),findVideo(d.editVideo));if(d.toggleVideo){store.update(s=>{const video=s.videos.find(v=>v.id===d.toggleVideo);video.status=video.status==='published'?'draft':'published'});toast('Video status updated');render()}if(d.deleteVideo)confirmAction('Delete video?','Remove it from catalog, favorites and history.','deleteVideo',d.deleteVideo);if(d.addCreator!==undefined)creatorForm(getState());if(d.editCreator)creatorForm(getState(),findCreator(d.editCreator));if(d.deleteCreator)confirmAction('Delete creator?',getState().videos.some(v=>v.creatorId===d.deleteCreator)?'Reassign or delete this creator’s videos first.':'Remove this creator.','deleteCreator',d.deleteCreator);if(d.addCategory!==undefined)categoryForm();if(d.editCategory)categoryForm(getState().categories.find(c=>c.id===d.editCategory));if(d.deleteCategory)confirmAction('Delete category?',getState().videos.some(v=>v.category===getState().categories.find(c=>c.id===d.deleteCategory)?.name)?'Reassign videos first.':'Remove this category.','deleteCategory',d.deleteCategory);if(d.manageTiers)tierForm(findCreator(d.manageTiers));if(d.addTier){const creator=findCreator(d.addTier);store.update(()=>creator.tiers.push({id:`${creator.id}-${Date.now()}`,name:'New tier',price:12.99,level:creator.tiers.length,features:['Exclusive content']}));tierForm(creator)}if(d.deleteTier){const[cid,tid]=d.deleteTier.split('|'),creator=findCreator(cid);if(creator.tiers.length<2)return toast('A creator needs one tier','error');store.update(()=>creator.tiers=creator.tiers.filter(t=>t.id!==tid));tierForm(creator)}if(d.cancelSub)confirmAction('Cancel membership?','Deactivate this demo membership.','cancelSub',d.cancelSub);if(d.confirm){const[action,id]=d.confirm.split('|');confirmed(action,id)}if(d.close!==undefined||event.target.classList.contains('modal-backdrop'))closeModal()});
-async function activateMembership(_creatorId,tierId){try{const result=await request('/subscriptions/checkout',{method:'POST',body:{planId:tierId}});closeModal();toast(`Checkout created: ${result.checkout.id}`)}catch(error){toast(error.message,'error')}}
-function confirmed(action,id){const state=getState();if(action==='clearHistory')store.update(s=>s.user.history=[]);if(action==='reset')store.reset();if(action==='cancelSub')store.update(s=>{const sub=s.user.subscriptions.find(x=>x.creatorId===id);if(sub)sub.status='cancelled'});if(action==='deleteVideo')store.update(s=>{s.videos=s.videos.filter(v=>v.id!==id);s.user.favorites=s.user.favorites.filter(v=>v!==id);s.user.history=s.user.history.filter(v=>v.videoId!==id)});if(action==='deleteCreator'){if(state.videos.some(v=>v.creatorId===id))return toast('Reassign or delete videos first','error');store.update(s=>s.creators=s.creators.filter(c=>c.id!==id))}if(action==='deleteCategory'){const category=state.categories.find(c=>c.id===id);if(state.videos.some(v=>v.category===category?.name))return toast('Reassign videos first','error');store.update(s=>s.categories=s.categories.filter(c=>c.id!==id))}closeModal();toast('Changes saved');render()}
-function toggleSetting(key){store.update(s=>{if(key==='theme')s.user.settings.theme=s.user.settings.theme==='dark'?'light':'dark';else s.user.settings[key]=!s.user.settings[key]});document.documentElement.dataset.theme=getState().user.settings.theme;document.documentElement.classList.toggle('reduce-motion',getState().user.settings.reducedMotion);render()}
+import { store } from "./state.js";
+import { request, auth } from "./api/client.js";
+import { readRoute, onRouteChange, go } from "./router.js";
+import { sidebar } from "../components/sidebar/sidebar.js";
+import { navbar, mobileNavbar } from "../components/navbar/navbar.js";
+import { openModal, closeModal } from "../components/modal/modal.js";
+import { toast } from "../components/toast/toast.js";
+import { hideLoader } from "../components/loader/loader.js";
+import { sanitizeStreamtapeUrl } from "./utils/validators.js";
+import { media } from "./seed.js";
+import { renderHome } from "../pages/home/home.js";
+import { renderExplore } from "../pages/explore/explore.js";
+import { renderSearch } from "../pages/search/search.js";
+import { renderCreators } from "../pages/creators/creators.js";
+import { renderCreator } from "../pages/creator/creator.js";
+import { renderVideo } from "../pages/video/video.js";
+import { renderFavorites } from "../pages/favorites/favorites.js";
+import { renderHistory } from "../pages/history/history.js";
+import { renderMemberships } from "../pages/membership/membership.js";
+import { renderProfile } from "../pages/profile/profile.js";
+import { renderSettings } from "../pages/settings/settings.js";
+import { notificationList } from "../pages/notifications/notifications.js";
+import { renderStudio, videoRows } from "../pages/studio/studio.js";
+import { videoForm, creatorForm, categoryForm, tierForm } from "../pages/studio/forms.js";
+const pages = {
+  home: renderHome,
+  explore: renderExplore,
+  search: renderSearch,
+  creators: renderCreators,
+  creator: renderCreator,
+  video: renderVideo,
+  favorites: renderFavorites,
+  history: renderHistory,
+  subscriptions: renderMemberships,
+  profile: renderProfile,
+  settings: renderSettings,
+  admin: renderStudio,
+};
+const getState = () => store.get(),
+  findVideo = (id) => getState().videos.find((v) => v.id === id),
+  findCreator = (id) => getState().creators.find((c) => c.id === id);
+function render() {
+  const route = readRoute(),
+    page = pages[route.name];
+  document.querySelector("#app").innerHTML =
+    `<div class="app-shell ${route.name === "admin" ? "admin-shell" : ""}">${sidebar(route.name)}<main class="main">${navbar(getState(), route.name, route.params.q || "")}<div class="page page-enter">${page ? page(getState(), route.params) : '<div class="empty"><h2>Page not found</h2><a href="#home">Back home</a></div>'}</div></main>${mobileNavbar(route.name)}</div>`;
+  hideLoader();
+}
+function recordHistory(id, played = true) {
+  store.update((s) => {
+    const previous = s.user.history.find((x) => x.videoId === id),
+      history = s.user.history.filter((x) => x.videoId !== id);
+    history.unshift({ videoId: id, watchedAt: new Date().toISOString(), progress: played ? Math.min(92, (previous?.progress || 10) + 18) : previous?.progress || 8 });
+    s.user.history = history.slice(0, 30);
+  });
+}
+function joinCreator(id) {
+  const creator = findCreator(id);
+  openModal(
+    `Join ${creator.name}`,
+    `<p>Choose a membership. Access activates only after verified payment.</p><form id="membership-form" data-id="${creator.id}" class="tier-choices">${creator.tiers.map((tier, i) => `<label class="tier-choice"><input type="radio" name="tier" value="${tier.id}" ${i === 0 ? "checked" : ""}><span><strong>${tier.name}</strong><small>₹${tier.price} / month · ${tier.features.join(", ")}</small></span></label>`).join("")}<button class="btn btn-primary">Continue to secure checkout</button></form>`,
+  );
+}
+function confirmAction(title, text, action, id = "") {
+  openModal(title, `<p>${text}</p><div class="actions end"><button class="btn" data-close>Cancel</button><button class="btn danger" data-confirm="${action}|${id}">Confirm</button></div>`);
+}
+function profileForm() {
+  const user = getState().user;
+  openModal(
+    "Edit profile",
+    `<form id="profile-form" class="form-grid"><div class="field"><label>Name</label><input name="name" value="${user.name}"></div><div class="field"><label>Username</label><input name="username" value="${user.username}"></div><div class="field full"><label>Email</label><input name="email" type="email" value="${user.email}"></div><div class="field full"><label>Avatar URL</label><input name="avatar" value="${user.avatar}"></div><button class="btn btn-primary">Save profile</button></form>`,
+  );
+}
 
-document.addEventListener('submit',event=>{event.preventDefault();const form=event.target,data=Object.fromEntries(new FormData(form));if(form.id==='membership-form'){const creator=findCreator(form.dataset.id),tier=creator.tiers.find(t=>t.id===data.tier);return activateMembership(creator.id,tier.id,tier.level)}if(form.id==='video-form'){if(data.provider==='streamtape'&&data.embedUrl&&!sanitizeStreamtapeUrl(data.embedUrl))return toast('Use a valid HTTPS Streamtape URL','error');const id=form.dataset.id||`v${Date.now()}`;store.update(s=>{const old=s.videos.find(v=>v.id===id),record={id,title:data.title,creatorId:data.creatorId,category:data.category,description:data.description||'A Levoura exclusive.',thumbnail:data.thumbnail||old?.thumbnail||media.video[2],duration:data.duration||'12:30',accessLevel:+data.accessLevel,provider:data.provider,embedUrl:data.embedUrl||'',status:data.status,publishedAt:old?.publishedAt||new Date().toISOString(),views:old?.views||0,likes:old?.likes||0,featured:old?.featured||false};old?Object.assign(old,record):s.videos.unshift(record)});finish(form.dataset.id?'Video updated':'Video published')}if(form.id==='creator-form'){const id=form.dataset.id||`c${Date.now()}`;store.update(s=>{const old=s.creators.find(c=>c.id===id),record={id,name:data.name,username:data.username.startsWith('@')?data.username:'@'+data.username,category:data.category,avatar:data.avatar||old?.avatar||media.avatar[0],cover:data.cover||old?.cover||media.cover[0],bio:data.bio||'',followers:old?.followers||0,subscribers:old?.subscribers||0,verified:old?.verified||false,active:true,tiers:old?.tiers||[{id:`${id}-free`,name:'Free',price:0,level:0,features:['Public previews']},{id:`${id}-rose`,name:'Rose',price:4.99,level:1,features:['Premium videos']}]};old?Object.assign(old,record):s.creators.push(record)});finish(form.dataset.id?'Creator updated':'Creator created')}if(form.id==='category-form'){const id=form.dataset.id||`cat${Date.now()}`,old=getState().categories.find(c=>c.id===id),oldName=old?.name;store.update(s=>{if(old){old.name=data.name;old.description=data.description;s.videos.filter(v=>v.category===oldName).forEach(v=>v.category=data.name)}else s.categories.push({id,name:data.name,description:data.description,active:true})});finish(form.dataset.id?'Category updated':'Category created')}if(form.id==='tier-form'){const creator=findCreator(form.dataset.id);store.update(()=>creator.tiers.forEach(t=>{t.name=data[`n_${t.id}`];t.price=+data[`p_${t.id}`]}));finish('Memberships updated')}if(form.id==='profile-form'){store.update(s=>Object.assign(s.user,{name:data.name,username:data.username,email:data.email,avatar:data.avatar||s.user.avatar}));finish('Profile saved')}});
-function finish(message){closeModal();toast(`✓ ${message}`);render()}
-document.addEventListener('change',event=>{if(event.target.id==='thumbnail-file'&&event.target.files[0]){const file=event.target.files[0];if(file.size>2500000)return toast('Choose an image under 2.5 MB','error');const reader=new FileReader();reader.onload=()=>{document.querySelector('#thumbnail-data').value=reader.result;const preview=document.querySelector('#thumbnail-preview');preview.src=reader.result;preview.style.display='block'};reader.readAsDataURL(file)}if(event.target.id==='analytics-range')go('admin',{view:'analytics',range:event.target.value});if(event.target.id==='creator-filter')go('creators',{category:event.target.value,q:readRoute().params.q||''});if(event.target.id==='admin-video-status')filterVideos()});
-let debounce;document.addEventListener('input',event=>{if(event.target.id==='global-search'){clearTimeout(debounce);debounce=setTimeout(()=>go('search',{q:event.target.value}),250)}if(event.target.id==='creator-search'){clearTimeout(debounce);debounce=setTimeout(()=>go('creators',{q:event.target.value,category:readRoute().params.category||'All'}),250)}if(event.target.id==='admin-video-search')filterVideos()});
-function filterVideos(){const q=(document.querySelector('#admin-video-search')?.value||'').toLowerCase(),status=(document.querySelector('#admin-video-status')?.value||'All').toLowerCase(),state=getState(),items=state.videos.filter(v=>(v.title+(state.creators.find(c=>c.id===v.creatorId)?.name||'')+v.category).toLowerCase().includes(q)&&(status==='all'||v.status===status));document.querySelector('#video-table').innerHTML=videoRows(state,items)}
-await store.hydrate();document.addEventListener('keydown',event=>{if(event.key==='Escape')closeModal();const card=event.target.closest?.('[data-open-video]');if(card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();go('video',{id:card.dataset.openVideo})}});onRouteChange(render);document.documentElement.dataset.theme=getState().user.settings.theme;document.documentElement.classList.toggle('reduce-motion',getState().user.settings.reducedMotion);render();
+function authForm(mode = "signin") {
+  const isLogin = mode === "signin";
+
+  openModal(
+    isLogin ? "Welcome back" : "Create your account",
+    `
+    <div class="auth-container">
+
+      <div class="auth-brand">Levoura ✦</div>
+
+      <p class="auth-subtitle">
+        ${isLogin ? "Sign in to continue to Levoura." : "Join the Levoura community."}
+      </p>
+
+      <div class="auth-tabs">
+        <button type="button"
+          data-auth-mode="signin"
+          class="${isLogin ? "active" : ""}">
+          Sign In
+        </button>
+
+        <button type="button"
+          data-auth-mode="signup"
+          class="${!isLogin ? "active" : ""}">
+          Sign Up
+        </button>
+      </div>
+
+      <form id="${isLogin ? "auth-form" : "register-form"}"
+        class="form-grid">
+
+        ${
+          !isLogin
+            ? `
+          <div class="field full">
+            <label>Full Name</label>
+            <input name="name"
+              placeholder="Enter your full name"
+              minlength="2"
+              maxlength="80"
+              autocomplete="name"
+              required>
+          </div>
+
+          <div class="field full">
+            <label>Username</label>
+            <input name="username"
+              placeholder="Choose your username"
+              pattern="[a-z0-9_]{3,30}"
+              autocomplete="username"
+              required>
+            <small>Lowercase letters, numbers and underscores.</small>
+          </div>
+        `
+            : ""
+        }
+
+        <div class="field full">
+          <label>Email Address</label>
+          <input name="email"
+            type="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required>
+        </div>
+
+        <div class="field full">
+          <label>Password</label>
+
+          <div class="auth-password">
+            <input name="password"
+              type="password"
+              placeholder="Enter your password"
+              minlength="10"
+              maxlength="128"
+              autocomplete="${isLogin ? "current-password" : "new-password"}"
+              required>
+
+            <button type="button"
+              data-password-toggle>
+              Show
+            </button>
+          </div>
+        </div>
+
+        ${
+          !isLogin
+            ? `
+          <div class="field full">
+            <label>Confirm Password</label>
+            <input name="confirmPassword"
+              type="password"
+              placeholder="Confirm your password"
+              autocomplete="new-password"
+              required>
+          </div>
+        `
+            : ""
+        }
+
+        <button type="submit"
+          class="btn btn-primary auth-submit">
+          ${isLogin ? "Sign In" : "Create Account"}
+        </button>
+
+      </form>
+
+      <div class="auth-footer">
+        ${isLogin ? "Don't have an account?" : "Already have an account?"}
+
+        <button type="button"
+          data-auth-mode="${isLogin ? "signup" : "signin"}">
+          ${isLogin ? "Sign Up" : "Sign In"}
+        </button>
+      </div>
+
+    </div>
+    `,
+  );
+}
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-auth]")) authForm();
+});
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-add-video]") && getState().user.role === "ADMIN")
+    queueMicrotask(() => {
+      const form = document.querySelector("#video-form");
+      if (!form || form.elements.creatorId) return;
+      const field = document.createElement("div");
+      field.className = "field full";
+      field.innerHTML = `<label>Creator owner</label><select name="creatorId" required>${getState()
+        .creators.map((c) => `<option value="${c.id}">${c.name}</option>`)
+        .join("")}</select>`;
+      form.prepend(field);
+    });
+});
+document.addEventListener(
+  "click",
+  async (event) => {
+    const button = event.target.closest("[data-favorite],[data-follow],[data-play]");
+    if (!button) return;
+    if (!getState().user.id) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return authForm();
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    try {
+      if (button.dataset.favorite) {
+        const id = button.dataset.favorite,
+          on = getState().user.favorites.includes(id);
+        await request(`/me/favorites/${id}`, { method: on ? "DELETE" : "PUT" });
+      }
+      if (button.dataset.follow) {
+        const id = button.dataset.follow,
+          on = getState().user.following.includes(id);
+        await request(`/me/follows/${id}`, { method: on ? "DELETE" : "PUT" });
+      }
+      if (button.dataset.play) {
+        const id = button.dataset.play;
+        const playback = await request(`/videos/${id}/playback`);
+        await request(`/me/history/${id}`, { method: "PUT", body: { progressSeconds: 0, completed: false } });
+        if (playback.url) window.open(playback.url, "_blank", "noopener");
+      }
+      await store.hydrate();
+      render();
+    } catch (error) {
+      toast(error.message, "error");
+    }
+  },
+  true,
+);
+
+document.addEventListener(
+  "submit",
+  async (event) => {
+    const form = event.target;
+
+    if (!["auth-form", "register-form"].includes(form.id)) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const data = Object.fromEntries(new FormData(form));
+    const button = form.querySelector('[type="submit"]');
+    const isLogin = form.id === "auth-form";
+
+    if (!isLogin && data.password !== data.confirmPassword) {
+      return toast("Passwords do not match.", "error");
+    }
+
+    delete data.confirmPassword;
+
+    const originalText = button.textContent;
+
+    button.disabled = true;
+    button.textContent = isLogin ? "Signing in..." : "Creating account...";
+
+    try {
+      if (isLogin) {
+        await auth.login(data);
+      } else {
+        await auth.register(data);
+      }
+
+      await store.hydrate();
+
+      closeModal();
+      toast("✓ Welcome to Levoura");
+      render();
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  },
+  true,
+);
+
+document.addEventListener(
+  "submit",
+  async (event) => {
+    if (event.target.id !== "profile-form") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const data = Object.fromEntries(new FormData(event.target));
+    try {
+      await request("/me", { method: "PATCH", body: { name: data.name, username: data.username.replace(/^@/, ""), avatarUrl: data.avatar || null } });
+      await store.hydrate();
+      closeModal();
+      toast("✓ Profile saved");
+      render();
+    } catch (error) {
+      toast(error.message, "error");
+    }
+  },
+  true,
+);
+function uploadWithProgress(upload, file, progress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(upload.method, upload.url);
+    Object.entries(upload.headers || {}).forEach(([key, value]) => xhr.setRequestHeader(key, value));
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        progress.hidden = false;
+        progress.value = Math.round((e.loaded / e.total) * 100);
+      }
+    };
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error("Cloud upload failed.")));
+    xhr.onerror = () => reject(new Error("Cloud upload failed."));
+    xhr.send(file);
+  });
+}
+document.addEventListener("change", (event) => {
+  if (event.target.id !== "video-source") return;
+  const form = event.target.form,
+    source = event.target.value;
+  form.querySelectorAll("[data-source-panel]").forEach((panel) => (panel.hidden = panel.dataset.sourcePanel !== source));
+  const file = form.elements.videoFile;
+  if (file) file.required = source === "CLOUD_UPLOAD" && !form.dataset.id;
+});
+document.addEventListener("input", (event) => {
+  if (event.target.name !== "streamtapeUrl") return;
+  const preview = document.querySelector("#streamtape-preview"),
+    embed = sanitizeStreamtapeUrl(event.target.value);
+  preview.hidden = !embed;
+  preview.innerHTML = embed
+    ? `<iframe src="${embed}" title="Streamtape preview" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`
+    : "";
+});
+document.addEventListener(
+  "submit",
+  async (event) => {
+    const form = event.target;
+    if (form.id !== "video-form") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const data = Object.fromEntries(new FormData(form)),
+      payload = {
+        title: data.title,
+        description: data.description,
+        categoryId: data.categoryId,
+        creatorId: data.creatorId || undefined,
+        visibility: data.visibility,
+        sourceType: data.sourceType,
+        streamtapeUrl: data.streamtapeUrl || undefined,
+        externalUrl: data.externalUrl || undefined,
+        status: data.status,
+      };
+    try {
+      if (form.dataset.id) {
+        await request(`/creator/videos/${form.dataset.id}`, { method: "PATCH", body: payload });
+        toast("✓ Video saved");
+      } else if (data.sourceType === "CLOUD_UPLOAD") {
+        const file = form.elements.videoFile.files[0];
+        if (!file) throw new Error("Choose a video file.");
+        const initialized = await request("/creator/videos", { method: "POST", body: { ...payload, mimeType: file.type, bytes: file.size } });
+        await uploadWithProgress(initialized.upload, file, form.querySelector("#upload-progress"));
+        await request(`/creator/videos/${initialized.video.id}/complete`, { method: "POST" });
+        if (data.status === "PUBLISHED") await request(`/creator/videos/${initialized.video.id}`, { method: "PATCH", body: { status: "PUBLISHED" } });
+        toast("✓ Upload complete; processing status saved");
+      } else {
+        await request("/creator/videos", { method: "POST", body: payload });
+        toast("✓ Video saved");
+      }
+      await store.hydrate();
+      closeModal();
+      render();
+    } catch (error) {
+      toast(error.message, "error");
+    }
+  },
+  true,
+);
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button,[data-open-video],[data-open-creator]");
+  if (!button) return;
+  const d = button.dataset;
+  if (d.openVideo) go("video", { id: d.openVideo });
+  if (d.openCreator) go("creator", { id: d.openCreator });
+  if (d.favorite) {
+    event.stopPropagation();
+    store.update((s) => {
+      const index = s.user.favorites.indexOf(d.favorite);
+      index >= 0 ? s.user.favorites.splice(index, 1) : s.user.favorites.push(d.favorite);
+    });
+    toast(getState().user.favorites.includes(d.favorite) ? "✓ Added to favorites" : "Removed from favorites");
+    render();
+  }
+  if (d.follow) {
+    store.update((s) => {
+      const index = s.user.following.indexOf(d.follow);
+      index >= 0 ? s.user.following.splice(index, 1) : s.user.following.push(d.follow);
+    });
+    render();
+  }
+  if (d.join) joinCreator(d.join);
+  if (d.subscribe) {
+    const [cid, tid, level] = d.subscribe.split("|");
+    activateMembership(cid, tid, +level);
+  }
+  if (d.play) {
+    recordHistory(d.play, true);
+    toast("Demo playback progress saved");
+    render();
+  }
+  if (d.notices !== undefined) {
+    store.update((s) => s.notifications.forEach((n) => (n.read = true)));
+    openModal("Notifications", notificationList(getState()));
+  }
+  if (d.theme !== undefined) toggleSetting("theme");
+  if (d.setting) toggleSetting(d.setting);
+  if (d.filter !== undefined) go("explore", { category: d.filter });
+  if (d.sort) {
+    const state = getState(),
+      items = [...state.videos.filter((v) => v.status === "published")].sort(d.sort === "popular" ? (a, b) => b.views - a.views : (a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+    document.querySelector("#explore-grid").innerHTML = items.map((v) => document.createRange().createContextualFragment("") && "").join("");
+    go("explore");
+  }
+  if (d.clearHistory !== undefined) confirmAction("Clear history?", "Remove all local watch progress.", "clearHistory");
+  if (d.reset !== undefined) confirmAction("Reset demo data?", "Restore the original Levoura content.", "reset");
+  if (d.profile !== undefined) profileForm();
+  if (d.addVideo !== undefined) videoForm(getState());
+  if (d.editVideo) videoForm(getState(), findVideo(d.editVideo));
+  if (d.toggleVideo) {
+    store.update((s) => {
+      const video = s.videos.find((v) => v.id === d.toggleVideo);
+      video.status = video.status === "published" ? "draft" : "published";
+    });
+    toast("Video status updated");
+    render();
+  }
+  if (d.deleteVideo) confirmAction("Delete video?", "Remove it from catalog, favorites and history.", "deleteVideo", d.deleteVideo);
+  if (d.addCreator !== undefined) creatorForm(getState());
+  if (d.editCreator)
+    creatorForm(
+      getState(),
+      getState().adminCreators?.find((c) => c.id === d.editCreator),
+    );
+  if (d.deleteCreator)
+    confirmAction(
+      "Delete creator?",
+      getState().videos.some((v) => v.creatorId === d.deleteCreator) ? "Reassign or delete this creator’s videos first." : "Remove this creator.",
+      "deleteCreator",
+      d.deleteCreator,
+    );
+  if (d.addCategory !== undefined) categoryForm();
+  if (d.editCategory) {
+    const category = getState().adminCategories.find((c) => c.id === d.editCategory);
+
+    if (category) categoryForm(category);
+  }
+  if (d.deleteCategory)
+    confirmAction(
+      "Delete category?",
+      getState().videos.some((v) => v.category === getState().categories.find((c) => c.id === d.deleteCategory)?.name) ? "Reassign videos first." : "Remove this category.",
+      "deleteCategory",
+      d.deleteCategory,
+    );
+  if (d.manageTiers) tierForm(findCreator(d.manageTiers));
+  if (d.addTier) {
+    const creator = findCreator(d.addTier);
+    store.update(() => creator.tiers.push({ id: `${creator.id}-${Date.now()}`, name: "New tier", price: 12.99, level: creator.tiers.length, features: ["Exclusive content"] }));
+    tierForm(creator);
+  }
+  if (d.deleteTier) {
+    const [cid, tid] = d.deleteTier.split("|"),
+      creator = findCreator(cid);
+    if (creator.tiers.length < 2) return toast("A creator needs one tier", "error");
+    store.update(() => (creator.tiers = creator.tiers.filter((t) => t.id !== tid)));
+    tierForm(creator);
+  }
+  if (d.cancelSub) confirmAction("Cancel membership?", "Deactivate this demo membership.", "cancelSub", d.cancelSub);
+  if (d.confirm) {
+    const [action, id] = d.confirm.split("|");
+    confirmed(action, id);
+  }
+  if (d.close !== undefined || event.target.classList.contains("modal-backdrop")) closeModal();
+});
+async function activateMembership(_creatorId, tierId) {
+  try {
+    const result = await request("/subscriptions/checkout", { method: "POST", body: { planId: tierId } });
+    closeModal();
+    toast(`Checkout created: ${result.checkout.id}`);
+  } catch (error) {
+    toast(error.message, "error");
+  }
+}
+function confirmed(action, id) {
+  const state = getState();
+  if (action === "clearHistory") store.update((s) => (s.user.history = []));
+  if (action === "reset") store.reset();
+  if (action === "cancelSub")
+    store.update((s) => {
+      const sub = s.user.subscriptions.find((x) => x.creatorId === id);
+      if (sub) sub.status = "cancelled";
+    });
+  if (action === "deleteVideo")
+    store.update((s) => {
+      s.videos = s.videos.filter((v) => v.id !== id);
+      s.user.favorites = s.user.favorites.filter((v) => v !== id);
+      s.user.history = s.user.history.filter((v) => v.videoId !== id);
+    });
+  if (action === "deleteCreator") {
+    if (state.videos.some((v) => v.creatorId === id)) return toast("Reassign or delete videos first", "error");
+    store.update((s) => (s.creators = s.creators.filter((c) => c.id !== id)));
+  }
+  if (action === "deleteCategory") {
+    const category = state.categories.find((c) => c.id === id);
+    if (state.videos.some((v) => v.category === category?.name)) return toast("Reassign videos first", "error");
+    store.update((s) => (s.categories = s.categories.filter((c) => c.id !== id)));
+  }
+  closeModal();
+  toast("Changes saved");
+  render();
+}
+function toggleSetting(key) {
+  store.update((s) => {
+    if (key === "theme") s.user.settings.theme = s.user.settings.theme === "dark" ? "light" : "dark";
+    else s.user.settings[key] = !s.user.settings[key];
+  });
+  document.documentElement.dataset.theme = getState().user.settings.theme;
+  document.documentElement.classList.toggle("reduce-motion", getState().user.settings.reducedMotion);
+  render();
+}
+
+document.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.target,
+    data = Object.fromEntries(new FormData(form));
+  if (form.id === "membership-form") {
+    const creator = findCreator(form.dataset.id),
+      tier = creator.tiers.find((t) => t.id === data.tier);
+    return activateMembership(creator.id, tier.id, tier.level);
+  }
+  if (form.id === "video-form") {
+    if (data.provider === "streamtape" && data.embedUrl && !sanitizeStreamtapeUrl(data.embedUrl)) return toast("Use a valid HTTPS Streamtape URL", "error");
+    const id = form.dataset.id || `v${Date.now()}`;
+    store.update((s) => {
+      const old = s.videos.find((v) => v.id === id),
+        record = {
+          id,
+          title: data.title,
+          creatorId: data.creatorId,
+          category: data.category,
+          description: data.description || "A Levoura exclusive.",
+          thumbnail: data.thumbnail || old?.thumbnail || media.video[2],
+          duration: data.duration || "12:30",
+          accessLevel: +data.accessLevel,
+          provider: data.provider,
+          embedUrl: data.embedUrl || "",
+          status: data.status,
+          publishedAt: old?.publishedAt || new Date().toISOString(),
+          views: old?.views || 0,
+          likes: old?.likes || 0,
+          featured: old?.featured || false,
+        };
+      old ? Object.assign(old, record) : s.videos.unshift(record);
+    });
+    finish(form.dataset.id ? "Video updated" : "Video published");
+  }
+  if (form.id === "creator-form") {
+    const id = form.dataset.id || `c${Date.now()}`;
+    store.update((s) => {
+      const old = s.creators.find((c) => c.id === id),
+        record = {
+          id,
+          name: data.name,
+          username: data.username.startsWith("@") ? data.username : "@" + data.username,
+          category: data.category,
+          avatar: data.avatar || old?.avatar || media.avatar[0],
+          cover: data.cover || old?.cover || media.cover[0],
+          bio: data.bio || "",
+          followers: old?.followers || 0,
+          subscribers: old?.subscribers || 0,
+          verified: old?.verified || false,
+          active: true,
+          tiers: old?.tiers || [
+            { id: `${id}-free`, name: "Free", price: 0, level: 0, features: ["Public previews"] },
+            { id: `${id}-rose`, name: "Rose", price: 4.99, level: 1, features: ["Premium videos"] },
+          ],
+        };
+      old ? Object.assign(old, record) : s.creators.push(record);
+    });
+    finish(form.dataset.id ? "Creator updated" : "Creator created");
+  }
+  if (form.id === "category-form") {
+    const id = form.dataset.id || `cat${Date.now()}`,
+      old = getState().categories.find((c) => c.id === id),
+      oldName = old?.name;
+    store.update((s) => {
+      if (old) {
+        old.name = data.name;
+        old.description = data.description;
+        s.videos.filter((v) => v.category === oldName).forEach((v) => (v.category = data.name));
+      } else s.categories.push({ id, name: data.name, description: data.description, active: true });
+    });
+    finish(form.dataset.id ? "Category updated" : "Category created");
+  }
+  if (form.id === "tier-form") {
+    const creator = findCreator(form.dataset.id);
+    store.update(() =>
+      creator.tiers.forEach((t) => {
+        t.name = data[`n_${t.id}`];
+        t.price = +data[`p_${t.id}`];
+      }),
+    );
+    finish("Memberships updated");
+  }
+  if (form.id === "profile-form") {
+    store.update((s) => Object.assign(s.user, { name: data.name, username: data.username, email: data.email, avatar: data.avatar || s.user.avatar }));
+    finish("Profile saved");
+  }
+});
+function finish(message) {
+  closeModal();
+  toast(`✓ ${message}`);
+  render();
+}
+document.addEventListener("change", (event) => {
+  if (event.target.id === "thumbnail-file" && event.target.files[0]) {
+    const file = event.target.files[0];
+    if (file.size > 2500000) return toast("Choose an image under 2.5 MB", "error");
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.querySelector("#thumbnail-data").value = reader.result;
+      const preview = document.querySelector("#thumbnail-preview");
+      preview.src = reader.result;
+      preview.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  }
+  if (event.target.id === "analytics-range") go("admin", { view: "analytics", range: event.target.value });
+  if (event.target.id === "creator-filter") go("creators", { category: event.target.value, q: readRoute().params.q || "" });
+  if (event.target.id === "admin-video-status") filterVideos();
+});
+let debounce;
+document.addEventListener("input", (event) => {
+  if (event.target.id === "global-search") {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => go("search", { q: event.target.value }), 250);
+  }
+  if (event.target.id === "creator-search") {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => go("creators", { q: event.target.value, category: readRoute().params.category || "All" }), 250);
+  }
+  if (event.target.id === "admin-video-search") filterVideos();
+});
+function filterVideos() {
+  const q = (document.querySelector("#admin-video-search")?.value || "").toLowerCase(),
+    status = (document.querySelector("#admin-video-status")?.value || "All").toLowerCase(),
+    state = getState(),
+    items = state.videos.filter((v) => (v.title + (state.creators.find((c) => c.id === v.creatorId)?.name || "") + v.category).toLowerCase().includes(q) && (status === "all" || v.status === status));
+  document.querySelector("#video-table").innerHTML = videoRows(state, items);
+}
+await store.hydrate();
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeModal();
+  const card = event.target.closest?.("[data-open-video]");
+  if (card && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    go("video", { id: card.dataset.openVideo });
+  }
+});
+onRouteChange(render);
+document.documentElement.dataset.theme = getState().user.settings.theme;
+document.documentElement.classList.toggle("reduce-motion", getState().user.settings.reducedMotion);
+render();
+
+// Save categories using the backend API
+document.addEventListener(
+  "submit",
+  async (event) => {
+    const form = event.target;
+
+    if (form.id !== "category-form") return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const data = Object.fromEntries(new FormData(form));
+    const button = form.querySelector('button[type="submit"]');
+
+    const payload = {
+      name: data.name.trim(),
+      slug: data.slug.trim(),
+      description: data.description.trim(),
+      active: data.active === "true",
+    };
+
+    if (button) button.disabled = true;
+
+    try {
+      const categoryId = form.dataset.id;
+
+      await request(categoryId ? `/admin/categories/${categoryId}` : "/admin/categories", {
+        method: categoryId ? "PATCH" : "POST",
+        body: payload,
+      });
+
+      await store.hydrate();
+      closeModal();
+      render();
+
+      toast(categoryId ? "✓ Category updated" : "✓ Category created");
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  },
+  true,
+);
+
+// Delete categories using the backend API
+document.addEventListener(
+  "click",
+  async (event) => {
+    const button = event.target.closest("[data-confirm]");
+
+    if (!button) return;
+
+    const [action, categoryId] = button.dataset.confirm.split("|");
+
+    if (action !== "deleteCategory") return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    button.disabled = true;
+
+    try {
+      await request(`/admin/categories/${categoryId}`, {
+        method: "DELETE",
+      });
+
+      await store.hydrate();
+      closeModal();
+      render();
+      toast("✓ Category deleted");
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  },
+  true,
+);
+
+document.addEventListener("click", (event) => {
+  const tab = event.target.closest("[data-auth-mode]");
+
+  if (tab) {
+    authForm(tab.dataset.authMode);
+    return;
+  }
+
+  const toggle = event.target.closest("[data-password-toggle]");
+
+  if (toggle) {
+    const input = toggle.parentElement.querySelector("input");
+    const visible = input.type === "text";
+
+    input.type = visible ? "password" : "text";
+    toggle.textContent = visible ? "Show" : "Hide";
+  }
+});
+
+document.addEventListener(
+  "submit",
+  async (event) => {
+    const form = event.target;
+
+    if (form.id !== "creator-form") return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const data = new FormData(form);
+    const creatorId = form.dataset.id;
+    const button = form.querySelector('[type="submit"]');
+
+    for (const key of ["avatarFile", "coverFile"]) {
+      if (!data.get(key)?.size) {
+        data.delete(key);
+      }
+    }
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    try {
+      await request(creatorId ? `/admin/creators/${creatorId}` : "/admin/creators", {
+        method: creatorId ? "PATCH" : "POST",
+        body: data,
+      });
+
+      await store.hydrate();
+
+      closeModal();
+      render();
+
+      if (store.get().offline) {
+        toast("Creator saved. Refresh the page to reload data.", "error");
+      } else {
+        toast("✓ Creator saved successfully");
+      }
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Save Creator";
+    }
+  },
+  true,
+);

@@ -1,1 +1,146 @@
-@import './variables.css';@import './reset.css';@import './typography.css';@import './utilities.css';@import './animations.css';@import './video-sources.css';@import '../components/sidebar/sidebar.css';@import '../components/navbar/navbar.css';@import '../components/video-card/video-card.css';@import '../components/creator-card/creator-card.css';@import '../components/player/player.css';@import '../components/modal/modal.css';@import '../components/toast/toast.css';@import '../components/loader/loader.css';@import '../components/skeleton/skeleton.css';@import '../pages/home/home.css';@import '../pages/explore/explore.css';@import '../pages/search/search.css';@import '../pages/video/video.css';@import '../pages/creator/creator.css';@import '../pages/creators/creators.css';@import '../pages/profile/profile.css';@import '../pages/favorites/favorites.css';@import '../pages/history/history.css';@import '../pages/membership/membership.css';@import '../pages/notifications/notifications.css';@import '../pages/settings/settings.css';@import '../pages/studio/studio.css';@import './responsive.css';@import './mobile-navigation.css';
+@import "./variables.css";
+@import "./reset.css";
+@import "./typography.css";
+@import "./utilities.css";
+@import "./animations.css";
+@import "./video-sources.css";
+@import "../components/sidebar/sidebar.css";
+@import "../components/navbar/navbar.css";
+@import "../components/video-card/video-card.css";
+@import "../components/creator-card/creator-card.css";
+@import "../components/player/player.css";
+@import "../components/modal/modal.css";
+@import "../components/toast/toast.css";
+@import "../components/loader/loader.css";
+@import "../components/skeleton/skeleton.css";
+@import "../pages/home/home.css";
+@import "../pages/explore/explore.css";
+@import "../pages/search/search.css";
+@import "../pages/video/video.css";
+@import "../pages/creator/creator.css";
+@import "../pages/creators/creators.css";
+@import "../pages/profile/profile.css";
+@import "../pages/favorites/favorites.css";
+@import "../pages/history/history.css";
+@import "../pages/membership/membership.css";
+@import "../pages/notifications/notifications.css";
+@import "../pages/settings/settings.css";
+@import "../pages/studio/studio.css";
+@import "./responsive.css";
+@import "./mobile-navigation.css";
+
+/* Levoura Authentication */
+
+.auth-container {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.auth-brand {
+  font-size: 30px;
+  font-weight: 700;
+  color: #e94b94;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.auth-subtitle {
+  text-align: center;
+  opacity: 0.7;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+
+.auth-tabs {
+  display: flex;
+  padding: 5px;
+  gap: 5px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  margin-bottom: 24px;
+}
+
+.auth-tabs button {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.auth-tabs button.active {
+  background: #d93982;
+  color: #fff;
+  font-weight: 600;
+}
+
+.auth-password {
+  position: relative;
+  width: 100%;
+}
+
+.auth-password input {
+  width: 100%;
+  padding-right: 65px;
+}
+
+.auth-password button {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #e94b94;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.auth-submit {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-footer {
+  text-align: center;
+  margin-top: 22px;
+  font-size: 14px;
+}
+
+.auth-footer button {
+  color: #e94b94;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.auth-container small {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+@media (max-width: 480px) {
+  .auth-container {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .auth-container .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-brand {
+    font-size: 25px;
+  }
+}

@@ -68,6 +68,15 @@ app.use(
 // API routes
 app.use("/api", loadSession, requireCsrf, api);
 
+app.use(
+  "/uploads/creators",
+  express.static(path.resolve(root, "../uploads/creators"), {
+    index: false,
+    dotfiles: "deny",
+    fallthrough: false,
+  }),
+);
+
 // Static frontend files
 app.use(
   express.static(root, {
