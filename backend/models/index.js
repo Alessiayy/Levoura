@@ -74,6 +74,12 @@ const categorySchema = new Schema(
 );
 const videoSchema = new Schema(
   {
+    albumId: {
+      ...ref,
+      ref: "Album",
+      default: null,
+      index: true,
+    },
     creatorId: { ...ref, ref: "CreatorProfile", required: true, index: true },
     categoryId: { ...ref, ref: "Category", default: null, index: true },
     slug: { type: String, required: true, unique: true },
@@ -95,6 +101,151 @@ const videoSchema = new Schema(
 videoSchema.index({ status: 1, publishedAt: -1 });
 videoSchema.index({ creatorId: 1, status: 1 });
 videoSchema.index({ sourceType: 1, status: 1 });
+
+// ==========================================
+// IMAGE POST SCHEMA
+// ==========================================
+
+const imageItemSchema = new Schema({
+  storageKey: {
+    type: String,
+    required: true,
+  },
+
+  mimeType: {
+    type: String,
+    default: "image/webp",
+  },
+
+  originalName: {
+    type: String,
+    default: "",
+  },
+
+  bytes: {
+    type: Number,
+    required: true,
+    min: 1,
+    max: 10 * 1024 * 1024,
+  },
+
+  width: {
+    type: Number,
+    min: 1,
+  },
+
+  height: {
+    type: Number,
+    min: 1,
+  },
+
+  position: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+});
+
+const imagePostSchema = new Schema(
+  {
+    albumId: {
+      ...ref,
+      ref: "Album",
+      default: null,
+      index: true,
+    },
+    creatorId: {
+      ...ref,
+      ref: "CreatorProfile",
+      required: true,
+    },
+
+    categoryId: {
+      ...ref,
+      ref: "Category",
+      required: true,
+    },
+
+    slug: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 150,
+    },
+
+    description: {
+      type: String,
+      default: "",
+      maxlength: 2000,
+    },
+
+    images: {
+      type: [imageItemSchema],
+      required: true,
+      validate: {
+        validator: function (images) {
+          return images.length >= 1 && images.length <= 20;
+        },
+        message: "Upload between 1 and 20 images.",
+      },
+    },
+
+    visibility: {
+      type: String,
+      enum: ["FREE", "PREMIUM", "UNLISTED", "PRIVATE"],
+      default: "FREE",
+    },
+
+    status: {
+      type: String,
+      enum: ["DRAFT", "PUBLISHED"],
+      default: "DRAFT",
+    },
+
+    publishedAt: {
+      type: Date,
+      default: null,
+    },
+
+    createdBy: {
+      ...ref,
+      ref: "User",
+      required: true,
+    },
+  },
+  options,
+);
+
+// Optimized database indexes
+
+imagePostSchema.index({
+  creatorId: 1,
+  status: 1,
+  publishedAt: -1,
+});
+
+imagePostSchema.index({
+  categoryId: 1,
+  status: 1,
+  publishedAt: -1,
+});
+
+imagePostSchema.index({
+  status: 1,
+  publishedAt: -1,
+});
+
+imagePostSchema.index({
+  createdAt: -1,
+});
+
 const assetSchema = new Schema(
   {
     videoId: { ...ref, ref: "Video", required: true, index: true },
@@ -239,6 +390,7 @@ export const User = models.User || model("User", userSchema);
 export const CreatorProfile = models.CreatorProfile || model("CreatorProfile", creatorSchema);
 export const Category = models.Category || model("Category", categorySchema);
 export const Video = models.Video || model("Video", videoSchema);
+export const ImagePost = models.ImagePost || model("ImagePost", imagePostSchema);
 export const VideoAsset = models.VideoAsset || model("VideoAsset", assetSchema);
 export const Session = models.Session || model("Session", sessionSchema);
 export const PasswordResetToken = models.PasswordResetToken || model("PasswordResetToken", resetSchema);

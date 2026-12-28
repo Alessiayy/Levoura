@@ -20,7 +20,10 @@ import { renderMemberships } from "../pages/membership/membership.js";
 import { renderProfile } from "../pages/profile/profile.js";
 import { renderSettings } from "../pages/settings/settings.js";
 import { notificationList } from "../pages/notifications/notifications.js";
+import { imageForm } from "../pages/studio/imageForms.js";
+import { initLightbox } from "../components/lightbox/lightbox.js";
 import { renderStudio, videoRows } from "../pages/studio/studio.js";
+import { albumForm } from "../pages/creator/albums.js";
 import { videoForm, creatorForm, categoryForm, tierForm } from "../pages/studio/forms.js";
 const pages = {
   home: renderHome,
@@ -830,6 +833,318 @@ document.addEventListener(
     } finally {
       button.disabled = false;
       button.textContent = "Save Creator";
+    }
+  },
+  true,
+);
+
+// ==========================================
+// ADMIN IMAGE CONTENT MANAGEMENT
+// ==========================================
+
+document.addEventListener(
+  "click",
+  async (event) => {
+    const button = event.target.closest("[data-add-image], " + "[data-edit-image], " + "[data-delete-image], " + "[data-toggle-image]");
+
+    if (!button) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const state = store.get();
+
+    if (state.user.role !== "ADMIN") {
+      return toast("Admin access required", "error");
+    }
+
+    const data = button.dataset;
+
+    try {
+      if (data.addImage !== undefined) {
+        imageForm(state);
+        return;
+      }
+
+      if (data.editImage) {
+        const post = (state.adminImages || []).find((p) => p.id === data.editImage);
+
+        if (post) imageForm(state, post);
+
+        return;
+      }
+
+      if (data.deleteImage) {
+        if (!window.confirm("Delete this image post and all its images?")) return;
+
+        await request(`/admin/images/${data.deleteImage}`, { method: "DELETE" });
+
+        toast("Image post deleted");
+      }
+
+      if (data.toggleImage) {
+        const post = (state.adminImages || []).find((p) => p.id === data.toggleImage);
+
+        if (!post) return;
+
+        await request(`/admin/images/${post.id}`, {
+          method: "PATCH",
+          body: {
+            status: post.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED",
+          },
+        });
+
+        toast("Image status updated");
+      }
+
+      await store.hydrate();
+      render();
+    } catch (error) {
+      toast(error.message, "error");
+    }
+  },
+  true,
+);
+
+// Image file validation and selected file list
+
+document.addEventListener("change", (event) => {
+  const input = event.target;
+
+  if (!input.matches("#image-post-form input[name='images']")) return;
+
+  const files = Array.from(input.files);
+
+  const output = document.querySelector("#image-file-list");
+
+  if (files.length > 20 || files.some((file) => file.size > 10 * 1024 * 1024)) {
+    input.value = "";
+
+    if (output) output.textContent = "";
+
+    toast("Maximum 20 images, 10 MB each.", "error");
+
+    return;
+  }
+
+  if (!output) return;
+
+  output.replaceChildren();
+
+  files.forEach((file) => {
+    const item = document.createElement("div");
+
+    item.className = "meta";
+
+    item.textContent = `${file.name} — ` + `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+
+    output.appendChild(item);
+  });
+});
+
+// Create or update image post
+
+document.addEventListener(
+  "submit",
+  async (event) => {
+    const form = event.target;
+
+    if (form.id !== "image-post-form") return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const postId = form.dataset.id;
+    const formData = new FormData(form);
+
+    const button = form.querySelector('button[type="submit"]');
+
+    const oldText = button.textContent;
+
+    button.disabled = true;
+    button.textContent = "Saving content...";
+
+    try {
+      if (postId) {
+        await request(`/admin/images/${postId}`, {
+          method: "PATCH",
+          body: Object.fromEntries(formData),
+        });
+      } else {
+        const files = formData.getAll("images");
+
+        if (!files.length || files.length > 20 || files.some((file) => !file.size || file.size > 10 * 1024 * 1024)) {
+          throw new Error("Select 1–20 images, maximum 10 MB each.");
+        }
+
+        await request("/admin/images", {
+          method: "POST",
+          body: formData,
+        });
+      }
+
+      await store.hydrate();
+
+      closeModal();
+      render();
+
+      toast("Image post saved successfully");
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = oldText;
+    }
+  },
+  true,
+);
+
+document.addEventListener(
+  "change",
+  (event) => {
+    const input = event.target;
+
+    if (!input.matches('#video-form input[name="videoFile"]')) return;
+
+    const file = input.files?.[0];
+
+    if (!file) return;
+
+    const MAX_VIDEO_SIZE = 80 * 1024 * 1024;
+
+    if (file.size >= MAX_VIDEO_SIZE) {
+      input.value = "";
+
+      toast("Video file must be less than 80 MB.", "error");
+    }
+  },
+  true,
+);
+// ==========================================
+// IMAGE LIGHTBOX INITIALIZATION
+// ==========================================
+
+initLightbox();
+
+// ALBUM MANAGEMENT
+
+document.addEventListener(
+  "click",
+  async (event) => {
+    const button = event.target.closest("[data-add-album], " + "[data-edit-album], " + "[data-delete-album]");
+
+    if (!button) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const state = store.get();
+
+    if (state.user.role !== "ADMIN") {
+      return toast("Admin access required", "error");
+    }
+
+    const creatorId = button.dataset.addAlbum || button.dataset.albumCreator;
+
+    const creator = state.creators.find((c) => c.id === creatorId);
+
+    if (!creator) {
+      return toast("Model not found", "error");
+    }
+
+    const albums = state.creatorAlbums?.[creatorId] || [];
+
+    try {
+      if (button.dataset.addAlbum) {
+        return albumForm(state, creator);
+      }
+
+      if (button.dataset.editAlbum) {
+        const album = albums.find((a) => a.id === button.dataset.editAlbum);
+
+        if (album) albumForm(state, creator, album);
+
+        return;
+      }
+
+      if (button.dataset.deleteAlbum) {
+        const confirmed = window.confirm("Delete album? Its media will return to its original visibility.");
+
+        if (!confirmed) return;
+
+        button.disabled = true;
+
+        await request(`/admin/creators/${creatorId}/albums/${button.dataset.deleteAlbum}`, { method: "DELETE" });
+
+        await store.hydrate();
+        render();
+
+        toast("Album deleted successfully");
+      }
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  },
+  true,
+);
+
+document.addEventListener(
+  "submit",
+  async (event) => {
+    const form = event.target;
+
+    if (form.id !== "album-form") return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const data = new FormData(form);
+
+    const creatorId = form.dataset.creator;
+    const albumId = form.dataset.id;
+
+    const button = form.querySelector('button[type="submit"]');
+
+    const payload = {
+      title: data.get("title"),
+
+      description: data.get("description"),
+
+      accessType: data.get("accessType"),
+
+      priceMinor: Math.round(Number(data.get("price") || 0) * 100),
+
+      status: data.get("status"),
+
+      imagePostIds: data.getAll("imagePostIds"),
+
+      videoIds: data.getAll("videoIds"),
+    };
+
+    button.disabled = true;
+
+    try {
+      await request(
+        `/admin/creators/${creatorId}/albums` + (albumId ? `/${albumId}` : ""),
+
+        {
+          method: albumId ? "PATCH" : "POST",
+          body: payload,
+        },
+      );
+
+      await store.hydrate();
+
+      closeModal();
+      render();
+
+      toast(store.get().offline ? "Album saved. Refresh to reload." : "Album saved successfully.");
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
     }
   },
   true,

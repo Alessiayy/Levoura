@@ -15,14 +15,224 @@ const socialEditor = (creator) => {
     .map((key) => socialField(key, current[key]))
     .join("")}</div></fieldset>`;
 };
+
 export function videoForm(state, video) {
   const source = video?.sourceType || "CLOUD_UPLOAD";
+
+  const creators = (state.adminCreators || []).filter((c) => c.active || c.id === video?.creatorId);
+
   openModal(
     video ? "Edit video" : "Add a video",
-    `<form id="video-form" data-id="${video?.id || ""}" class="form-grid">
-    <div class="field full"><label>Title</label><input name="title" required value="${escapeHtml(video?.title || "")}">
-    </div><div class="field"><label>Category</label><select name="categoryId">${state.categories.map((c) => `<option value="${c.id}" ${video?.categoryId === c.id ? "selected" : ""}>${c.name}</option>`).join("")}</select></div><div class="field"><label>Visibility</label><select name="visibility"><option value="FREE">Free</option><option value="PREMIUM" ${video?.accessLevel ? "selected" : ""}>Premium</option><option value="UNLISTED">Unlisted</option><option value="PRIVATE">Private</option></select></div><div class="field full"><label>Video Source</label><select name="sourceType" id="video-source"><option value="CLOUD_UPLOAD" ${source === "CLOUD_UPLOAD" ? "selected" : ""}>Cloud Upload</option><option value="STREAMTAPE" ${source === "STREAMTAPE" ? "selected" : ""}>Streamtape</option><option value="EXTERNAL_URL" ${source === "EXTERNAL_URL" ? "selected" : ""}>External Video URL</option></select></div><div class="field full"><label>Description</label><textarea name="description">${escapeHtml(video?.description || "")}</textarea></div><div class="field full" data-source-panel="CLOUD_UPLOAD"><label class="upload-zone"><input name="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime" ${video ? "" : "data-required-for-source"}><span class="upload-icon">✦</span><strong>Select video</strong><small>MP4 · WEBM · MOV · direct secure upload</small></label><progress id="upload-progress" max="100" value="0" hidden></progress></div><div class="field full" data-source-panel="STREAMTAPE"><label>Streamtape URL</label><input name="streamtapeUrl" type="url" value="${escapeHtml(video?.sourceType === "STREAMTAPE" ? video.externalUrl : "")}" placeholder="https://streamtape.com/v/VIDEO_ID"><small>Only official streamtape.com /v/ and /e/ links are accepted.</small><div id="streamtape-preview" class="embed-preview" hidden></div></div><div class="field full" data-source-panel="EXTERNAL_URL"><label>Authorized MP4/HLS URL</label><input name="externalUrl" type="url" value="${escapeHtml(video?.sourceType === "EXTERNAL_URL" ? video.externalUrl : "")}" placeholder="https://media.example.com/video.mp4"><small>The host must be configured in EXTERNAL_VIDEO_HOSTS.</small></div><div class="field"><label>Status</label><select name="status"><option value="DRAFT" ${video?.status === "draft" ? "selected" : ""}>Draft</option><option value="PUBLISHED" ${video?.status === "published" ? "selected" : ""}>Published</option></select></div><button class="btn btn-primary">${video ? "Save video" : "Create video"}</button></form>`,
+
+    `
+    <form id="video-form"
+          data-id="${video?.id || ""}"
+          class="form-grid">
+
+      <div class="field full">
+        <label>Assign to Model *</label>
+
+        <select name="creatorId" required>
+
+          <option value="">Select model</option>
+
+          ${creators
+            .map(
+              (c) => `
+            <option value="${escapeHtml(c.id)}"
+              ${video?.creatorId === c.id ? "selected" : ""}>
+
+              ${escapeHtml(c.name)}
+              (${escapeHtml(c.username || "")})
+
+            </option>
+          `,
+            )
+            .join("")}
+
+        </select>
+      </div>
+
+      <div class="field full">
+        <label>Title *</label>
+
+        <input name="title"
+               required
+               value="${escapeHtml(video?.title || "")}"
+               placeholder="Enter video title">
+      </div>
+
+      <div class="field">
+        <label>Category *</label>
+
+        <select name="categoryId" required>
+
+          <option value="">Select category</option>
+
+          ${state.categories
+            .map(
+              (c) => `
+            <option value="${escapeHtml(c.id)}"
+              ${video?.categoryId === c.id ? "selected" : ""}>
+              ${escapeHtml(c.name)}
+            </option>
+          `,
+            )
+            .join("")}
+
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Visibility</label>
+
+        <select name="visibility">
+
+          <option value="FREE"
+            ${video?.visibility === "FREE" ? "selected" : ""}>
+            Free
+          </option>
+
+          <option value="PREMIUM"
+            ${video?.visibility === "PREMIUM" ? "selected" : ""}>
+            Premium
+          </option>
+
+          <option value="UNLISTED"
+            ${video?.visibility === "UNLISTED" ? "selected" : ""}>
+            Unlisted
+          </option>
+
+          <option value="PRIVATE"
+            ${video?.visibility === "PRIVATE" ? "selected" : ""}>
+            Private
+          </option>
+
+        </select>
+      </div>
+
+      <div class="field full">
+        <label>Video Source</label>
+
+        <select name="sourceType" id="video-source">
+
+          <option value="CLOUD_UPLOAD"
+            ${source === "CLOUD_UPLOAD" ? "selected" : ""}>
+            Cloud Upload
+          </option>
+
+          <option value="STREAMTAPE"
+            ${source === "STREAMTAPE" ? "selected" : ""}>
+            Streamtape
+          </option>
+
+          <option value="EXTERNAL_URL"
+            ${source === "EXTERNAL_URL" ? "selected" : ""}>
+            External Video URL
+          </option>
+
+        </select>
+      </div>
+
+      <div class="field full">
+        <label>Description</label>
+
+        <textarea name="description"
+                  rows="4"
+                  placeholder="Enter video description">${escapeHtml(video?.description || "")}</textarea>
+      </div>
+
+      <div class="field full"
+           data-source-panel="CLOUD_UPLOAD">
+
+        <label class="upload-zone">
+
+          <input name="videoFile"
+                 type="file"
+                 accept="video/mp4,video/webm,video/quicktime"
+                 ${video ? "" : "data-required-for-source"}>
+
+          <span class="upload-icon">✦</span>
+
+          <strong>Select Video</strong>
+
+          <small>MP4 · WEBM · MOV</small>
+
+          <small>File size must be less than 80 MB</small>
+
+        </label>
+
+        <progress id="upload-progress"
+                  max="100"
+                  value="0"
+                  hidden>
+        </progress>
+
+      </div>
+
+      <div class="field full"
+           data-source-panel="STREAMTAPE">
+
+        <label>Streamtape URL</label>
+
+        <input name="streamtapeUrl"
+               type="url"
+               value="${escapeHtml(video?.sourceType === "STREAMTAPE" ? video.externalUrl : "")}"
+               placeholder="https://streamtape.com/v/VIDEO_ID">
+
+        <small>
+          Only official streamtape.com /v/ and /e/ links are accepted.
+        </small>
+
+        <div id="streamtape-preview"
+             class="embed-preview"
+             hidden>
+        </div>
+
+      </div>
+
+      <div class="field full"
+           data-source-panel="EXTERNAL_URL">
+
+        <label>Authorized MP4/HLS URL</label>
+
+        <input name="externalUrl"
+               type="url"
+               value="${escapeHtml(video?.sourceType === "EXTERNAL_URL" ? video.externalUrl : "")}"
+               placeholder="https://media.example.com/video.mp4">
+
+        <small>
+          The host must be configured in EXTERNAL_VIDEO_HOSTS.
+        </small>
+
+      </div>
+
+      <div class="field">
+        <label>Status</label>
+
+        <select name="status">
+
+          <option value="DRAFT"
+            ${video?.status === "draft" ? "selected" : ""}>
+            Draft
+          </option>
+
+          <option value="PUBLISHED"
+            ${video?.status === "published" ? "selected" : ""}>
+            Published
+          </option>
+
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary">
+        ${video ? "Save Video" : "Create Video"}
+      </button>
+
+    </form>
+    `,
   );
+
   queueMicrotask(() => document.querySelector("#video-source")?.dispatchEvent(new Event("change", { bubbles: true })));
 }
 
@@ -172,6 +382,32 @@ export function categoryForm(category) {
     <form id="category-form"
       data-id="${category?.id || category?._id || ""}"
       class="form-grid">
+
+      <div class="field full">
+
+  <label>Assign to Model *</label>
+
+  <select name="creatorId" required>
+
+    <option value="">Select model</option>
+
+    ${(state.adminCreators || [])
+      .filter((c) => c.active)
+      .map(
+        (c) => `
+        <option value="${escapeHtml(c.id)}"
+          ${video?.creatorId === c.id ? "selected" : ""}>
+
+          ${escapeHtml(c.name)}
+
+        </option>
+      `,
+      )
+      .join("")}
+
+  </select>
+
+</div>
 
       <div class="field full">
         <label>Category Name *</label>

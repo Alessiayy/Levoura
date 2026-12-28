@@ -8,6 +8,7 @@ import { rateLimit } from "../middleware/rateLimit.js";
 import { createStorageAdapter } from "../services/storage/index.js";
 import { createPaymentAdapter } from "../services/payments/index.js";
 import { parseExternalVideoUrl, parseStreamtapeUrl } from "../services/videoSources.js";
+import adminImagesRouter from "./adminImages.js";
 import adminCreatorsRouter from "./adminCreators.js";
 import {
   AuditLog,
@@ -60,6 +61,7 @@ const publicCreator = (c) =>
     plans: c.plans || [],
   };
 const publicVideo = (v) => ({
+  albumId: v.albumId ? String(v.albumId) : null,
   id: String(v._id || v.id),
   creatorId: String(v.creatorId?._id || v.creatorId?.id || v.creatorId),
   categoryId: v.categoryId ? String(v.categoryId._id || v.categoryId) : null,
@@ -113,7 +115,7 @@ async function enrichCreators(items) {
     }),
   );
 }
-async function enrichVideos(items, creators) {
+async function enrichVideos(items, creators, user) {
   const ids = items.map((x) => x._id);
   const [history, favorites] = await Promise.all([
     WatchHistory.aggregate([{ $match: { videoId: { $in: ids } } }, { $group: { _id: "$videoId", n: { $sum: 1 } } }]),
@@ -122,12 +124,24 @@ async function enrichVideos(items, creators) {
   const hm = new Map(history.map((x) => [String(x._id), x.n])),
     fm = new Map(favorites.map((x) => [String(x._id), x.n])),
     cm = new Map(creators.map((x) => [x.id, x]));
-  return items.map((v) =>
-    publicVideo({
-      ...v,
-      creatorId: { ...(v.creatorId || {}), ...cm.get(String(v.creatorId?._id || v.creatorId)) },
-      _count: { history: hm.get(String(v._id)) || 0, favorites: fm.get(String(v._id)) || 0 },
-    }),
+  return Promise.all(
+    items.map(async (v) => ({
+      ...publicVideo({
+        ...v,
+
+        creatorId: {
+          ...(v.creatorId || {}),
+          ...cm.get(String(v.creatorId?._id || v.creatorId)),
+        },
+
+        _count: {
+          history: hm.get(String(v._id)) || 0,
+          favorites: fm.get(String(v._id)) || 0,
+        },
+      }),
+
+      ...(await albumAccessInfo(user, v)),
+    })),
   );
 }
 
@@ -218,8 +232,8 @@ router.get(
     const creatorDocs = await CreatorProfile.find({ active: true }).sort({ displayName: 1 }).lean(),
       creators = await enrichCreators(creatorDocs),
       videoDocs = await Video.find({ status: "PUBLISHED" }).sort({ publishedAt: -1 }).limit(50).populate("categoryId").lean(),
-      videos = await enrichVideos(videoDocs, creators),
-      categories = await Category.find({ active: true }).sort({ name: 1 }).lean();
+      videos = await enrichVideos(videoDocs, creators, req.user);
+    categories = await Category.find({ active: true }).sort({ name: 1 }).lean();
     let viewer = { favorites: [], following: [], history: [], subscriptions: [], notifications: [] };
     if (req.user) {
       const [fav, fol, hist, subs, notes] = await Promise.all([
@@ -272,7 +286,7 @@ router.get(
         CreatorProfile.find({ active: true }).lean(),
       ]),
       creators = await enrichCreators(creatorDocs),
-      items = await enrichVideos(docs, creators);
+      items = await enrichVideos(docs, creators, req.user);
     res.json({ items, page, total, pages: Math.ceil(total / take) });
   }),
 );
@@ -290,12 +304,44 @@ router.get(
   asyncRoute(async (req, res) => {
     const video = await Video.findById(id(req.params.id)).lean();
     if (!video || !["PUBLISHED", "READY"].includes(video.status)) throw new HttpError(404, "NOT_FOUND", "Video not found.");
-    if (video.visibility === "PREMIUM") {
-      if (!req.user) throw new HttpError(401, "AUTH_REQUIRED", "Sign in and subscribe to watch this video.");
-      const entitled = await Subscription.exists({ userId: req.user._id, creatorId: video.creatorId, status: "ACTIVE", $or: [{ currentPeriodEnd: null }, { currentPeriodEnd: { $gt: new Date() } }] });
-      if (!entitled && req.user.role !== "ADMIN" && String(req.user.creator?._id) !== String(video.creatorId))
-        throw new HttpError(403, "SUBSCRIPTION_REQUIRED", "An active creator subscription is required.");
+    if (req.user?.role !== "ADMIN") {
+      const activeCreator = await CreatorProfile.exists({
+        _id: video.creatorId,
+        active: true,
+      });
+
+      if (!activeCreator || video.status !== "PUBLISHED" || video.visibility === "PRIVATE") {
+        throw new HttpError(404, "NOT_FOUND", "Video is not available.");
+      }
     }
+
+    const albumAccess = await requireAlbumAccess(req.user, video);
+
+    if (!video.albumId && video.visibility === "PREMIUM") {
+      if (req.user?.role !== "ADMIN") {
+        const entitled = req.user
+          ? await Subscription.exists({
+              userId: req.user._id,
+              creatorId: video.creatorId,
+              status: "ACTIVE",
+
+              $or: [{ currentPeriodEnd: null }, { currentPeriodEnd: { $gt: new Date() } }],
+            })
+          : null;
+
+        if (!entitled) {
+          throw new HttpError(403, "SUBSCRIPTION_REQUIRED", "Active membership is required.");
+        }
+      }
+    }
+
+    const privateAlbumVideo = Boolean(video.albumId) && albumAccess.albumAccessType !== "FREE";
+
+    if (privateAlbumVideo && video.sourceType !== "CLOUD_UPLOAD") {
+      throw new HttpError(403, "PRIVATE_STORAGE_REQUIRED", "Restricted albums require private video storage.");
+    }
+
+    res.set("Cache-Control", "private, no-store");
     if (video.sourceType === "STREAMTAPE") {
       if (!video.embedUrl || !video.externalUrl) throw new HttpError(404, "EXTERNAL_VIDEO_UNAVAILABLE", "The Streamtape video link is missing or was removed.");
       return res.json({ sourceType: "STREAMTAPE", embedUrl: video.embedUrl, fallbackUrl: video.externalUrl, progressTracking: false, privacyNotice: "A public Streamtape link is not private media." });
@@ -427,7 +473,7 @@ router.post(
             .number()
             .int()
             .positive()
-            .max(Number(process.env.MAX_VIDEO_BYTES) || 5368709120)
+            .lt(80 * 1024 * 1024, "Video must be less than 80 MB.")
             .optional(),
           status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
         })
@@ -485,6 +531,10 @@ router.post(
     const asset = await VideoAsset.findOne({ videoId: video._id, kind: "source" });
     if (!asset) throw new HttpError(404, "ASSET_NOT_FOUND", "Upload asset not found.");
     const metadata = await storage.completeUpload({ storageKey: asset.storageKey });
+    if (!Number.isFinite(metadata.bytes) || metadata.bytes <= 0 || metadata.bytes >= 80 * 1024 * 1024) {
+      throw new HttpError(400, "VIDEO_SIZE_INVALID", "Uploaded video must be less than 80 MB.");
+    }
+
     asset.bytes = metadata.bytes;
     asset.mimeType = metadata.mimeType;
     await asset.save();
@@ -836,5 +886,6 @@ router.delete(
 );
 
 router.use("/admin/creators", adminCreatorsRouter);
+router.use(adminImagesRouter);
 
 export default router;

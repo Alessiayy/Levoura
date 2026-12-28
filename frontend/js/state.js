@@ -24,6 +24,11 @@ function normalize(data) {
     id: v.id,
     title: v.title,
     creatorId: v.creatorId,
+    albumId: v.albumId || null,
+    albumTitle: v.albumTitle || "",
+    albumAccessType: v.albumAccessType,
+    albumPriceMinor: v.albumPriceMinor || 0,
+    albumLocked: v.albumLocked,
     categoryId: v.categoryId,
     category: v.category?.name || "Uncategorised",
     thumbnail: v.thumbnailUrl || "",
@@ -100,7 +105,44 @@ export const store = {
       }
 
       state = normalize(data);
+      state.creatorAlbums = {};
+
+      await Promise.allSettled(
+        state.creators.map(async (creator) => {
+          const response = await fetch(`/api/creators/${creator.id}/albums`, { credentials: "same-origin" });
+
+          if (!response.ok) return;
+
+          state.creatorAlbums[creator.id] = await response.json();
+        }),
+      );
+      state.creatorImages = {};
+
+      const imageResults = await Promise.allSettled(
+        state.creators.map(async (creator) => {
+          const response = await fetch(`/api/creators/${creator.id}/images`, {
+            credentials: "same-origin",
+          });
+
+          if (!response.ok) {
+            throw new Error("Unable to load images");
+          }
+
+          return {
+            creatorId: creator.id,
+            posts: await response.json(),
+          };
+        }),
+      );
+
+      for (const result of imageResults) {
+        if (result.status === "fulfilled") {
+          state.creatorImages[result.value.creatorId] = result.value.posts;
+        }
+      }
+
       state.adminCreators = [];
+      state.adminImages = [];
 
       if (data.user?.role === "ADMIN") {
         const creatorsResponse = await fetch("/api/admin/creators", { credentials: "same-origin" });
@@ -110,6 +152,15 @@ export const store = {
         }
 
         state.adminCreators = await creatorsResponse.json();
+        const imagesResponse = await fetch("/api/admin/images", {
+          credentials: "same-origin",
+        });
+
+        if (!imagesResponse.ok) {
+          throw new Error("Unable to load image posts");
+        }
+
+        state.adminImages = await imagesResponse.json();
       }
       state.adminCategories = data.adminCategories || [];
 

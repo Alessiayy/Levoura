@@ -5,7 +5,7 @@ export function renderStudio(state, params) {
   return `<div class="page-head"><div class="eyebrow">Leader Studio</div><h1 class="page-title">Good morning, Leader ✦</h1></div><div class="admin-tabs">${[
     ["overview", "Overview"],
     ["analytics", "Analytics"],
-    ["videos", "Videos"],
+    ["videos", "Content"],
     ["creators", "Creators"],
     ["categories", "Categories"],
     ["memberships", "Memberships"],
@@ -49,8 +49,166 @@ export function videoRows(state, items = state.videos) {
     )
     .join("");
 }
-const videos = (state) =>
-  `<section class="panel"><div class="section-head"><h2>Video library</h2><button class="btn btn-primary" data-add-video>＋ Add video</button></div><div class="inline-tools"><input id="admin-video-search" class="soft-input" placeholder="Search videos"><select id="admin-video-status" class="soft-input"><option>All</option><option>Published</option><option>Draft</option></select></div><div class="table-wrap"><table><tbody id="video-table">${videoRows(state)}</tbody></table></div></section>`;
+
+const videos = (state) => `
+<section class="panel">
+
+  <div class="section-head">
+
+    <h2>Content Library</h2>
+
+    <div class="actions">
+
+      <button class="btn btn-primary"
+              data-add-image>
+        ＋ Add Images
+      </button>
+
+      <button class="btn btn-primary"
+              data-add-video>
+        ＋ Add Video
+      </button>
+
+    </div>
+
+  </div>
+
+  <div class="inline-tools">
+
+    <input id="admin-video-search"
+           class="soft-input"
+           placeholder="Search videos">
+
+    <select id="admin-video-status"
+            class="soft-input">
+
+      <option>All</option>
+      <option>Published</option>
+      <option>Draft</option>
+
+    </select>
+
+  </div>
+
+  <h3>Videos (${state.videos.length})</h3>
+
+  <div class="table-wrap">
+
+    <table>
+      <tbody id="video-table">
+
+        ${videoRows(state)}
+
+      </tbody>
+    </table>
+
+  </div>
+
+</section>
+
+<section class="panel section">
+
+  <div class="section-head">
+
+    <h2>
+      Image Posts (${(state.adminImages || []).length})
+    </h2>
+
+  </div>
+
+  ${
+    !(state.adminImages || []).length
+      ? "<p>No image posts available.</p>"
+      : `
+        <div class="table-wrap">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Content</th>
+                <th>Model</th>
+                <th>Images</th>
+                <th>Visibility</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              ${state.adminImages
+                .map((post) => {
+                  const creator = (state.adminCreators || []).find((c) => c.id === post.creatorId);
+
+                  return `
+                  <tr>
+
+                    <td>
+                      <div class="table-avatar">
+
+                        ${
+                          post.images[0]
+                            ? `
+                          <img
+                            src="${escapeHtml(post.images[0].url)}"
+                            loading="lazy"
+                            alt="">
+                        `
+                            : ""
+                        }
+
+                        <strong>
+                          ${escapeHtml(post.title)}
+                        </strong>
+
+                      </div>
+                    </td>
+
+                    <td>
+                      ${escapeHtml(creator?.name || "Unknown")}
+                    </td>
+
+                    <td>${post.images.length}</td>
+
+                    <td>${escapeHtml(post.visibility)}</td>
+
+                    <td>${escapeHtml(post.status)}</td>
+
+                    <td>
+                      <div class="row-actions">
+
+                        <button data-edit-image="${post.id}">
+                          Edit
+                        </button>
+
+                        <button data-toggle-image="${post.id}">
+                          ${post.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+                        </button>
+
+                        <button class="danger-text"
+                                data-delete-image="${post.id}">
+                          Delete
+                        </button>
+
+                      </div>
+                    </td>
+
+                  </tr>
+                `;
+                })
+                .join("")}
+
+            </tbody>
+
+          </table>
+
+        </div>
+      `
+  }
+
+</section>
+`;
 
 const creators = (state) => `
 <section class="panel">
