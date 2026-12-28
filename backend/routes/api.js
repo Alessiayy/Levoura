@@ -9,6 +9,9 @@ import { createStorageAdapter } from "../services/storage/index.js";
 import { createPaymentAdapter } from "../services/payments/index.js";
 import { parseExternalVideoUrl, parseStreamtapeUrl } from "../services/videoSources.js";
 import adminImagesRouter from "./adminImages.js";
+import adminAlbumsRouter from "./adminAlbums.js";
+import { albumAccessInfo, requireAlbumAccess } from "../services/albumAccess.js";
+import albumExtrasRouter from "./albumExtras.js";
 import adminCreatorsRouter from "./adminCreators.js";
 import {
   AuditLog,
@@ -354,6 +357,25 @@ router.get(
       .sort({ kind: 1 })
       .lean();
     if (!asset) throw new HttpError(404, "VIDEO_UNAVAILABLE", "This video has no playable media asset.");
+    if (privateAlbumVideo) {
+      const source = await VideoAsset.findOne({
+        videoId: video._id,
+        kind: "source",
+      }).lean();
+
+      if (!source?.storageKey || source.playbackUrl) {
+        throw new HttpError(404, "VIDEO_UNAVAILABLE", "Private video source not available.");
+      }
+
+      return res.json({
+        sourceType: "CLOUD_UPLOAD",
+
+        ...(await storage.getPlaybackUrl({
+          storageKey: source.storageKey,
+          privateMedia: true,
+        })),
+      });
+    }
     if (asset.playbackUrl) return res.json({ sourceType: "CLOUD_UPLOAD", url: asset.playbackUrl, expiresIn: null });
     res.json({ sourceType: "CLOUD_UPLOAD", ...(await storage.getPlaybackUrl({ storageKey: asset.storageKey })) });
   }),
@@ -527,6 +549,9 @@ router.post(
   requireRole("ADMIN"),
   asyncRoute(async (req, res) => {
     const video = await Video.findById(id(req.params.id));
+    if (video.albumId) {
+      throw new HttpError(409, "ALBUM_ASSIGNMENT", "Remove this video from its album first.");
+    }
     if (!video || (req.user.role !== "ADMIN" && String(video.creatorId) !== String(req.user.creator?._id))) throw new HttpError(404, "NOT_FOUND", "Video not found.");
     const asset = await VideoAsset.findOne({ videoId: video._id, kind: "source" });
     if (!asset) throw new HttpError(404, "ASSET_NOT_FOUND", "Upload asset not found.");
@@ -549,7 +574,14 @@ router.patch(
   requireRole("ADMIN"),
   asyncRoute(async (req, res) => {
     const current = await Video.findById(id(req.params.id));
-    if (!current || (req.user.role !== "ADMIN" && String(current.creatorId) !== String(req.user.creator?._id))) throw new HttpError(404, "NOT_FOUND", "Video not found.");
+
+    if (!current || (req.user.role !== "ADMIN" && String(current.creatorId) !== String(req.user.creator?._id))) {
+      throw new HttpError(404, "NOT_FOUND", "Video not found.");
+    }
+
+    if (current.albumId) {
+      throw new HttpError(409, "ALBUM_ASSIGNMENT", "Remove this video from its album before editing.");
+    }
     const data = z
         .object({
           title: z.string().min(2).max(160).optional(),
@@ -887,5 +919,8 @@ router.delete(
 
 router.use("/admin/creators", adminCreatorsRouter);
 router.use(adminImagesRouter);
+router.use(adminAlbumsRouter);
+router.use(albumExtrasRouter);
+
 
 export default router;

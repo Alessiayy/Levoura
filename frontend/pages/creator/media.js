@@ -43,7 +43,7 @@ export function renderCreatorMedia(state, creator, videos, videoCard, params) {
               class="media-filter
                 ${filter === value ? "active" : ""}"
 
-              href="#creator?id=${creator.id}&tab=media&filter=${value}">
+              href="#creator?id=${creator.id}&tab=media&filter=${value}${albumId ? `&album=${encodeURIComponent(albumId)}` : ""}">
 
               ${label}
 

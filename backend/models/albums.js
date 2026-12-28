@@ -11,6 +11,17 @@ const albumSchema = new Schema(
       index: true,
     },
 
+    coverImage: {
+      type: Buffer,
+      select: false,
+      default: undefined,
+    },
+
+    coverUpdatedAt: {
+      type: Date,
+      default: null,
+    },
+
     title: {
       type: String,
       required: true,

@@ -194,29 +194,16 @@ function serializePost(post) {
 router.get(
   "/admin/images",
   requireRole("ADMIN"),
-
-  asyncRoute(async (_req, res) => {
+  asyncRoute(async (req, res) => {
     const posts = await ImagePost.find().sort({ createdAt: -1 }).lean();
 
     res.json(
       await Promise.all(
-        posts.map(async (post) => {
-          const access = await albumAccessInfo(req.user, post);
-
-          const item = {
-            ...serializePost(post),
-            ...access,
-          };
-
-          item.locked = post.albumId ? access.albumLocked : post.visibility === "PREMIUM" && !subscribed && req.user?.role !== "ADMIN";
-
-          if (item.locked) {
-            item.imageCount = item.images.length;
-            item.images = [];
-          }
-
-          return item;
-        }),
+        posts.map(async (post) => ({
+          ...serializePost(post),
+          ...(await albumAccessInfo(req.user, post)),
+          locked: false,
+        })),
       ),
     );
   }),
@@ -278,6 +265,10 @@ router.patch(
 
     if (!post) {
       throw new HttpError(404, "NOT_FOUND", "Image post not found.");
+    }
+
+    if (post.albumId) {
+      throw new HttpError(409, "ALBUM_ASSIGNMENT", "Remove this image post from its album before editing.");
     }
 
     const data = await validatePost({
@@ -379,18 +370,25 @@ router.get(
     res.set("Cache-Control", "private, no-store");
 
     res.json(
-      posts.map((post) => {
-        const item = serializePost(post);
+      await Promise.all(
+        posts.map(async (post) => {
+          const access = await albumAccessInfo(req.user, post);
 
-        item.locked = post.visibility === "PREMIUM" && !subscribed && req.user?.role !== "ADMIN";
+          const item = {
+            ...serializePost(post),
+            ...access,
+          };
 
-        if (item.locked) {
-          item.imageCount = item.images.length;
-          item.images = [];
-        }
+          item.locked = post.albumId ? access.albumLocked : post.visibility === "PREMIUM" && !subscribed && req.user?.role !== "ADMIN";
 
-        return item;
-      }),
+          if (item.locked) {
+            item.imageCount = item.images.length;
+            item.images = [];
+          }
+
+          return item;
+        }),
+      ),
     );
   }),
 );

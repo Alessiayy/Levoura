@@ -363,12 +363,14 @@ document.addEventListener(
         title: data.title,
         description: data.description,
         categoryId: data.categoryId,
-        creatorId: data.creatorId || undefined,
-        visibility: data.visibility,
+        creatorId: form.dataset.albumCreator || data.creatorId || undefined,
+
+        visibility: form.dataset.albumId ? "FREE" : data.visibility,
+
+        status: form.dataset.albumId ? "DRAFT" : data.status,
         sourceType: data.sourceType,
         streamtapeUrl: data.streamtapeUrl || undefined,
         externalUrl: data.externalUrl || undefined,
-        status: data.status,
       };
     try {
       if (form.dataset.id) {
@@ -957,6 +959,12 @@ document.addEventListener(
     const postId = form.dataset.id;
     const formData = new FormData(form);
 
+    if (form.dataset.albumId) {
+      formData.set("creatorId", form.dataset.albumCreator);
+      formData.set("visibility", "FREE");
+      formData.set("status", "DRAFT");
+    }
+
     const button = form.querySelector('button[type="submit"]');
 
     const oldText = button.textContent;
@@ -977,10 +985,12 @@ document.addEventListener(
           throw new Error("Select 1–20 images, maximum 10 MB each.");
         }
 
-        await request("/admin/images", {
+        const created = await request("/admin/images", {
           method: "POST",
           body: formData,
         });
+
+        await attachAlbumMedia(form, "IMAGE", created.id);
       }
 
       await store.hydrate();
@@ -1141,6 +1151,161 @@ document.addEventListener(
       render();
 
       toast(store.get().offline ? "Album saved. Refresh to reload." : "Album saved successfully.");
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  },
+  true,
+);
+async function attachAlbumMedia(form, mediaType, mediaId) {
+  if (!form.dataset.albumId) return;
+
+  await request(`/admin/creators/${form.dataset.albumCreator}/albums/${form.dataset.albumId}/media`, {
+    method: "POST",
+    body: {
+      mediaType,
+      mediaId,
+    },
+  });
+}
+
+document.addEventListener(
+  "click",
+  (event) => {
+    const button = event.target.closest("[data-album-cover], [data-album-add-images], [data-album-add-video]");
+
+    if (!button) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const state = store.get();
+
+    if (state.user.role !== "ADMIN") return;
+
+    const creatorId = button.dataset.albumCreator;
+
+    const albumId = button.dataset.albumCover || button.dataset.albumAddImages || button.dataset.albumAddVideo;
+
+    const album = state.creatorAlbums?.[creatorId]?.find((a) => a.id === albumId);
+
+    if (!album) {
+      return toast("Album not found", "error");
+    }
+
+    if (button.dataset.albumCover) {
+      return openModal(
+        "Upload Album Cover",
+        `
+          <form id="album-cover-form"
+                data-album-id="${albumId}"
+                data-creator-id="${creatorId}"
+                class="form-grid">
+
+            <div class="field full">
+              <label>Cover Image</label>
+
+              <input type="file"
+                     name="cover"
+                     required
+                     accept="image/jpeg,image/png,image/webp">
+
+              <small>Maximum 10 MB</small>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+              Upload Cover
+            </button>
+
+          </form>
+        `,
+      );
+    }
+
+    const isImage = Boolean(button.dataset.albumAddImages);
+
+    if (isImage) {
+      imageForm(state);
+    } else {
+      videoForm(state);
+    }
+
+    const form = document.querySelector(isImage ? "#image-post-form" : "#video-form");
+
+    if (!form) return;
+
+    form.dataset.albumId = albumId;
+    form.dataset.albumCreator = creatorId;
+
+    form.elements.creatorId.value = creatorId;
+    form.elements.creatorId.disabled = true;
+
+    form.elements.visibility.value = "FREE";
+    form.elements.visibility.disabled = true;
+
+    form.elements.status.value = "DRAFT";
+    form.elements.status.disabled = true;
+
+    if (!isImage && album.accessType !== "FREE") {
+      const source = form.elements.sourceType;
+
+      source.value = "CLOUD_UPLOAD";
+
+      for (const option of source.options) {
+        option.disabled = option.value !== "CLOUD_UPLOAD";
+      }
+
+      source.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    const note = document.createElement("p");
+
+    note.className = "field full";
+    note.textContent = "Uploading to album: " + album.title + ". Access will follow album settings.";
+
+    form.prepend(note);
+  },
+  true,
+);
+
+// Upload album cover
+
+document.addEventListener(
+  "submit",
+  async (event) => {
+    const form = event.target;
+
+    if (form.id !== "album-cover-form") return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const button = form.querySelector("button");
+
+    button.disabled = true;
+
+    try {
+      const data = new FormData(form);
+
+      const file = data.get("cover");
+
+      if (!file?.size || file.size > 10 * 1024 * 1024) {
+        throw new Error("Cover must be maximum 10 MB.");
+      }
+
+      await request(`/admin/creators/${form.dataset.creatorId}/albums/${form.dataset.albumId}/cover`, {
+        method: "POST",
+        body: data,
+      });
+
+      await store.hydrate();
+
+      closeModal();
+      render();
+
+      toast("Album cover uploaded successfully");
     } catch (error) {
       toast(error.message, "error");
     } finally {

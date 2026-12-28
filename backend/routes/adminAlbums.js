@@ -5,7 +5,6 @@ import { z } from "zod";
 import { CreatorProfile, ImagePost, Video, VideoAsset } from "../models/index.js";
 
 import { Album, AlbumPurchase } from "../models/albums.js";
-import adminAlbumsRouter from "./adminAlbums.js";
 import { albumAccessInfo, requireAlbumAccess } from "../services/albumAccess.js";
 
 import { canAccessAlbum } from "../services/albumAccess.js";
@@ -325,5 +324,4 @@ router.delete(
   }),
 );
 
-router.use(adminAlbumsRouter);
 export default router;
