@@ -13,7 +13,9 @@ import adminAlbumsRouter from "./adminAlbums.js";
 import { albumAccessInfo, requireAlbumAccess } from "../services/albumAccess.js";
 import albumExtrasRouter from "./albumExtras.js";
 import adminMembershipsRouter from "./adminMemberships.js";
+import homepageRouter from "./homepage.js";
 import { hasMembershipAccess } from "../services/membershipAccess.js";
+import profileRouter from "./profile.js";
 import adminCreatorsRouter from "./adminCreators.js";
 import {
   AuditLog,
@@ -890,5 +892,7 @@ router.use(adminImagesRouter);
 router.use(adminAlbumsRouter);
 router.use(albumExtrasRouter);
 router.use(adminMembershipsRouter);
+router.use(homepageRouter);
+router.use(profileRouter);
 
 export default router;

@@ -23,6 +23,10 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ["VIEWER", "CREATOR", "ADMIN"], default: "VIEWER", index: true },
     avatarUrl: String,
+    avatarImage: {
+      type: Buffer,
+      select: false,
+    },
     emailVerifiedAt: Date,
   },
   options,

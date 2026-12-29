@@ -7,47 +7,57 @@ function normalize(data) {
   const settings = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
   const creators = data.creators.map((c) => ({
     id: c.id,
+
     name: c.displayName,
+
     username: `@${c.slug}`,
+
     category: c.category || "Creator",
+
     avatar: c.avatarUrl || state.user.avatar,
+
     cover: c.coverUrl || "",
+
     bio: c.bio,
+
     followers: c._count?.followers || 0,
+
     subscribers: c._count?.subscriptions || 0,
+
     verified: c.verified,
+
     active: c.active !== false,
+
     socials: c.socials || {},
+
     tiers: (c.plans || []).map((p, i) => ({
-  id: p.id,
+      id: p.id,
 
-  name: p.name,
+      name: p.name,
 
-  price: p.priceMinor / 100,
+      price: p.priceMinor / 100,
 
-  currency: p.currency || "INR",
+      currency: p.currency || "INR",
 
-  description: p.description || "",
+      description: p.description || "",
 
-  durationDays: p.durationDays || 30,
+      durationDays: p.durationDays || 30,
 
-  level: i + 1,
+      level: i + 1,
 
-  features: [
-    ...(p.accessImages !== false
-      ? ["Premium Images"] : []),
+      features: [
+        ...(p.accessImages !== false ? ["Premium Images"] : []),
 
-    ...(p.accessVideos !== false
-      ? ["Premium Videos"] : []),
+        ...(p.accessVideos !== false ? ["Premium Videos"] : []),
 
-    ...(p.accessAlbums !== false
-      ? ["Premium Albums"] : []),
+        ...(p.accessAlbums !== false ? ["Premium Albums"] : []),
 
-    ...(p.features || []),
-  ],
+        ...(p.features || []),
+      ],
 
-  featured: Boolean(p.featured),
-})),
+      featured: Boolean(p.featured),
+    })),
+  }));
   const videos = data.videos.map((v) => ({
     id: v.id,
     title: v.title,

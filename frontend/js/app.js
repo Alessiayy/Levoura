@@ -1,5 +1,5 @@
 import { store } from "./state.js";
-import { request, auth } from "./api/client.js";
+import { request, auth, setCsrfToken } from "./api/client.js";
 import { readRoute, onRouteChange, go } from "./router.js";
 import { sidebar } from "../components/sidebar/sidebar.js";
 import { navbar, mobileNavbar } from "../components/navbar/navbar.js";
@@ -24,6 +24,7 @@ import { imageForm } from "../pages/studio/imageForms.js";
 import { initLightbox } from "../components/lightbox/lightbox.js";
 import { renderStudio, videoRows } from "../pages/studio/studio.js";
 import { albumForm } from "../pages/creator/albums.js";
+import { escapeHtml } from "./utils/helpers.js";
 
 import { openMembershipEditor } from "../pages/studio/memberships.js";
 import { videoForm, creatorForm, categoryForm, tierForm } from "../pages/studio/forms.js";
@@ -70,9 +71,95 @@ function confirmAction(title, text, action, id = "") {
 }
 function profileForm() {
   const user = getState().user;
+
   openModal(
-    "Edit profile",
-    `<form id="profile-form" class="form-grid"><div class="field"><label>Name</label><input name="name" value="${user.name}"></div><div class="field"><label>Username</label><input name="username" value="${user.username}"></div><div class="field full"><label>Email</label><input name="email" type="email" value="${user.email}"></div><div class="field full"><label>Avatar URL</label><input name="avatar" value="${user.avatar}"></div><button class="btn btn-primary">Save profile</button></form>`,
+    "Edit Profile",
+
+    `
+    <form id="profile-form" class="form-grid">
+
+      <div class="field full">
+
+        <div class="profile-photo-editor">
+
+          <img
+            id="profile-avatar-preview"
+            src="${escapeHtml(user.avatar)}"
+            alt="Profile picture">
+
+          <div class="profile-photo-controls">
+
+            <label>Profile Picture</label>
+
+            <input
+              id="profile-avatar-file"
+              type="file"
+              name="avatar"
+              accept="image/jpeg,image/png,image/webp">
+
+            <small>
+              JPG, PNG, WebP · Maximum 10 MB
+            </small>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="field">
+
+        <label>Full Name</label>
+
+        <input
+          name="name"
+          value="${escapeHtml(user.name)}"
+          maxlength="80"
+          required>
+
+      </div>
+
+      <div class="field">
+
+        <label>Username</label>
+
+        <input
+          name="username"
+          value="${escapeHtml(user.username.replace(/^@/, ""))}"
+          maxlength="30"
+          required>
+
+      </div>
+
+      <div class="field full">
+
+        <label>Email Address</label>
+
+        <input
+          type="email"
+          value="${escapeHtml(user.email)}"
+          readonly>
+
+        <small>
+          Your registered email address.
+        </small>
+
+      </div>
+
+      <div class="field full">
+
+        <button
+          type="submit"
+          class="btn btn-primary profile-save-btn">
+
+          Save Profile
+
+        </button>
+
+      </div>
+
+    </form>
+    `,
   );
 }
 
@@ -302,23 +389,59 @@ document.addEventListener(
 
 document.addEventListener(
   "submit",
+
   async (event) => {
-    if (event.target.id !== "profile-form") return;
+    const form = event.target;
+
+    if (form.id !== "profile-form") return;
+
     event.preventDefault();
     event.stopImmediatePropagation();
-    const data = Object.fromEntries(new FormData(event.target));
+
+    const button = form.querySelector('button[type="submit"]');
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
     try {
-      await request("/me", { method: "PATCH", body: { name: data.name, username: data.username.replace(/^@/, ""), avatarUrl: data.avatar || null } });
-      await store.hydrate();
+      const data = new FormData(form);
+
+      const avatar = data.get("avatar");
+
+      if (avatar?.size > 10 * 1024 * 1024) {
+        throw new Error("Profile picture must be maximum 10 MB.");
+      }
+
+      const saved = await request("/me/profile", {
+        method: "PATCH",
+        body: data,
+      });
+
+      const user = getState().user;
+
+      user.name = saved.name;
+      user.username = `@${saved.username}`;
+
+      if (saved.avatarUrl) {
+        user.avatar = saved.avatarUrl;
+      }
+
       closeModal();
-      toast("✓ Profile saved");
+
       render();
+
+      toast("Profile updated successfully.");
     } catch (error) {
       toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Save Profile";
     }
   },
+
   true,
 );
+
 function uploadWithProgress(upload, file, progress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -1352,4 +1475,122 @@ document.addEventListener(
     }
   },
   true,
+);
+
+document.addEventListener(
+  "click",
+  async (event) => {
+    const button = event.target.closest("[data-signout]");
+
+    if (!button) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    button.disabled = true;
+
+    const oldText = button.textContent;
+
+    button.textContent = "Signing out...";
+
+    try {
+      await auth.logout();
+
+      setCsrfToken("");
+
+      window.location.hash = "#home";
+
+      window.location.reload();
+    } catch (error) {
+      toast(error.message, "error");
+
+      button.disabled = false;
+
+      button.textContent = oldText;
+    }
+  },
+  true,
+);
+
+document.addEventListener(
+  "submit",
+
+  async (event) => {
+    const form = event.target;
+
+    if (form.id !== "homepage-hero-form") return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (getState().user.role !== "ADMIN") {
+      return toast("Access denied.", "error");
+    }
+
+    const button = form.querySelector('button[type="submit"]');
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    try {
+      const data = new FormData(form);
+
+      const image = data.get("image");
+
+      if (image?.size > 10 * 1024 * 1024) {
+        throw new Error("Banner must be maximum 10 MB.");
+      }
+
+      const saved = await request("/admin/homepage/hero", {
+        method: "PUT",
+        body: data,
+      });
+
+      getState().homeHero = saved;
+      getState().homeHeroLoaded = true;
+
+      render();
+
+      toast("Homepage updated successfully.");
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Save Homepage";
+    }
+  },
+
+  true,
+);
+
+document.addEventListener(
+  "change",
+
+  (event) => {
+    if (event.target.id !== "profile-avatar-file") {
+      return;
+    }
+
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) {
+      event.target.value = "";
+
+      return toast("Image must be maximum 10 MB.", "error");
+    }
+
+    const preview = document.querySelector("#profile-avatar-preview");
+
+    if (!preview) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      preview.src = reader.result;
+    };
+
+    reader.readAsDataURL(file);
+  },
 );

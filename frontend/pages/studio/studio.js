@@ -1,9 +1,12 @@
 import { compact, accessLabel } from "../../js/utils/formatters.js";
 import { escapeHtml } from "../../js/utils/helpers.js";
+import { renderHomepageSettings } from "./homepage.js";
+
 export function renderStudio(state, params) {
   const view = params.view || "overview";
   return `<div class="page-head"><div class="eyebrow">Leader Studio</div><h1 class="page-title">Good morning, Leader ✦</h1></div><div class="admin-tabs">${[
     ["overview", "Overview"],
+    ["homepage", "Homepage"],
     ["analytics", "Analytics"],
     ["videos", "Content"],
     ["creators", "Creators"],
@@ -11,12 +14,16 @@ export function renderStudio(state, params) {
     ["memberships", "Memberships"],
   ]
     .map((x) => `<a class="${view === x[0] ? "active" : ""}" href="#admin?view=${x[0]}">${x[1]}</a>`)
-    .join("")}</div>${studioView(state, view, params)}`;
+    .join("")}</div>
+    ${view === "homepage" ? renderHomepageSettings(state) : studioView(state, view, params)}`;
 }
 function chart(state, range = "7") {
   return `<div class="panel"><div class="section-head"><h2>Audience pulse</h2><select id="analytics-range" class="soft-input"><option value="7">7 days</option><option value="30" ${range === "30" ? "selected" : ""}>30 days</option><option value="90" ${range === "90" ? "selected" : ""}>90 days</option><option value="all" ${range === "all" ? "selected" : ""}>All time</option></select></div><div class="chart">${(state.analytics[range] || state.analytics[7]).map((h, i) => `<i class="bar" style="height:${h}%"><span>${i + 1}</span></i>`).join("")}</div></div>`;
 }
 function studioView(state, view, params) {
+  if (view === "homepage") {
+    return renderHomepageSettings(state);
+  }
   if (view === "videos") return videos(state);
   if (view === "creators") return creators(state);
   if (view === "categories") return categories(state);
