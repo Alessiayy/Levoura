@@ -236,7 +236,7 @@ router.get(
       creators = await enrichCreators(creatorDocs),
       videoDocs = await Video.find({ status: "PUBLISHED" }).sort({ publishedAt: -1 }).limit(50).populate("categoryId").lean(),
       videos = await enrichVideos(videoDocs, creators, req.user);
-    categories = await Category.find({ active: true }).sort({ name: 1 }).lean();
+    const categories = await Category.find({ active: true }).sort({ name: 1 }).lean();
     let viewer = { favorites: [], following: [], history: [], subscriptions: [], notifications: [] };
     if (req.user) {
       const [fav, fol, hist, subs, notes] = await Promise.all([
@@ -921,6 +921,5 @@ router.use("/admin/creators", adminCreatorsRouter);
 router.use(adminImagesRouter);
 router.use(adminAlbumsRouter);
 router.use(albumExtrasRouter);
-
 
 export default router;

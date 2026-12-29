@@ -264,6 +264,7 @@ router.get(
         id: String(album._id),
         creatorId: String(album.creatorId),
         title: album.title,
+        coverUrl: album.coverUpdatedAt ? `/api/albums/${album._id}/cover` : "",
         description: album.description,
         accessType: album.accessType,
         priceMinor: album.priceMinor,

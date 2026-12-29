@@ -364,9 +364,7 @@ document.addEventListener(
         description: data.description,
         categoryId: data.categoryId,
         creatorId: form.dataset.albumCreator || data.creatorId || undefined,
-
         visibility: form.dataset.albumId ? "FREE" : data.visibility,
-
         status: form.dataset.albumId ? "DRAFT" : data.status,
         sourceType: data.sourceType,
         streamtapeUrl: data.streamtapeUrl || undefined,
@@ -382,10 +380,22 @@ document.addEventListener(
         const initialized = await request("/creator/videos", { method: "POST", body: { ...payload, mimeType: file.type, bytes: file.size } });
         await uploadWithProgress(initialized.upload, file, form.querySelector("#upload-progress"));
         await request(`/creator/videos/${initialized.video.id}/complete`, { method: "POST" });
-        if (data.status === "PUBLISHED") await request(`/creator/videos/${initialized.video.id}`, { method: "PATCH", body: { status: "PUBLISHED" } });
+        if (form.dataset.albumId) {
+          await attachAlbumMedia(form, "VIDEO", initialized.video.id || initialized.video._id);
+        } else if (data.status === "PUBLISHED") {
+          await request(`/creator/videos/${initialized.video.id || initialized.video._id}`, {
+            method: "PATCH",
+            body: { status: "PUBLISHED" },
+          });
+        }
         toast("✓ Upload complete; processing status saved");
       } else {
-        await request("/creator/videos", { method: "POST", body: payload });
+        const created = await request("/creator/videos", {
+          method: "POST",
+          body: payload,
+        });
+
+        await attachAlbumMedia(form, "VIDEO", created.video.id || created.video._id);
         toast("✓ Video saved");
       }
       await store.hydrate();
@@ -1119,46 +1129,72 @@ document.addEventListener(
 
     const payload = {
       title: data.get("title"),
-
       description: data.get("description"),
-
       accessType: data.get("accessType"),
-
       priceMinor: Math.round(Number(data.get("price") || 0) * 100),
-
       status: data.get("status"),
-
       imagePostIds: data.getAll("imagePostIds"),
-
       videoIds: data.getAll("videoIds"),
     };
 
     button.disabled = true;
+    button.textContent = "Saving Album...";
 
     try {
-      await request(
-        `/admin/creators/${creatorId}/albums` + (albumId ? `/${albumId}` : ""),
+      const cover = data.get("cover");
 
-        {
-          method: albumId ? "PATCH" : "POST",
-          body: payload,
-        },
-      );
+      if (cover?.size > 10 * 1024 * 1024) {
+        throw new Error("Cover image must be maximum 10 MB.");
+      }
+
+      const saved = await request(`/admin/creators/${creatorId}/albums` + (albumId ? `/${albumId}` : ""), {
+        method: albumId ? "PATCH" : "POST",
+        body: payload,
+      });
+
+      let coverFailed = false;
+
+      if (cover?.size) {
+        const coverData = new FormData();
+
+        coverData.append("cover", cover);
+
+        try {
+          await request(`/admin/creators/${creatorId}/albums/${saved.id || albumId}/cover`, {
+            method: "POST",
+            body: coverData,
+          });
+        } catch (error) {
+          coverFailed = true;
+        }
+      }
 
       await store.hydrate();
 
       closeModal();
+
+      go("creator", {
+        id: creatorId,
+        tab: "albums",
+      });
+
       render();
 
-      toast(store.get().offline ? "Album saved. Refresh to reload." : "Album saved successfully.");
+      if (coverFailed) {
+        toast("Album saved. Cover upload failed. Retry from album card.", "error");
+      } else {
+        toast("Album saved successfully.");
+      }
     } catch (error) {
       toast(error.message, "error");
     } finally {
       button.disabled = false;
+      button.textContent = "Save Album";
     }
   },
   true,
 );
+
 async function attachAlbumMedia(form, mediaType, mediaId) {
   if (!form.dataset.albumId) return;
 

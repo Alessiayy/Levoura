@@ -76,8 +76,11 @@ router.post(
 
     const cover = await image
       .rotate()
-      .resize(1200, 800, {
-        fit: "cover",
+      .resize({
+        width: 1200,
+        height: 1200,
+        fit: "inside",
+        withoutEnlargement: true,
       })
       .webp({ quality: 80 })
       .toBuffer();

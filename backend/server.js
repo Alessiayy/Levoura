@@ -46,7 +46,9 @@ app.use(
         defaultSrc: ["'self'"],
         imgSrc: ["'self'", "data:", "https:"],
         mediaSrc: ["'self'", "blob:", "https:"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+
         scriptSrc: ["'self'"],
         connectSrc: ["'self'"],
         frameSrc: ["'self'", "https://streamtape.com"],
