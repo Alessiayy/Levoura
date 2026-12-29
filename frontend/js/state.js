@@ -18,8 +18,36 @@ function normalize(data) {
     verified: c.verified,
     active: c.active !== false,
     socials: c.socials || {},
-    tiers: (c.plans || []).map((p, i) => ({ id: p.id, name: p.name, price: p.priceMinor / 100, level: i + 1, features: [p.description || "Premium videos"] })),
-  }));
+    tiers: (c.plans || []).map((p, i) => ({
+  id: p.id,
+
+  name: p.name,
+
+  price: p.priceMinor / 100,
+
+  currency: p.currency || "INR",
+
+  description: p.description || "",
+
+  durationDays: p.durationDays || 30,
+
+  level: i + 1,
+
+  features: [
+    ...(p.accessImages !== false
+      ? ["Premium Images"] : []),
+
+    ...(p.accessVideos !== false
+      ? ["Premium Videos"] : []),
+
+    ...(p.accessAlbums !== false
+      ? ["Premium Albums"] : []),
+
+    ...(p.features || []),
+  ],
+
+  featured: Boolean(p.featured),
+})),
   const videos = data.videos.map((v) => ({
     id: v.id,
     title: v.title,

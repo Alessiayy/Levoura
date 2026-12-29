@@ -303,13 +303,77 @@ historySchema.index({ userId: 1, videoId: 1 }, { unique: true });
 historySchema.index({ userId: 1, lastWatchedAt: -1 });
 const planSchema = new Schema(
   {
-    creatorId: { ...ref, ref: "CreatorProfile", required: true, index: true },
-    name: { type: String, required: true },
-    description: { type: String, default: "" },
-    priceMinor: { type: Number, required: true, min: 0 },
-    currency: { type: String, default: "INR" },
-    interval: { type: String, default: "month" },
-    active: { type: Boolean, default: true },
+    creatorId: {
+      ...ref,
+      ref: "CreatorProfile",
+      required: true,
+      index: true,
+    },
+
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 100,
+    },
+
+    description: {
+      type: String,
+      default: "",
+    },
+
+    priceMinor: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+
+    currency: {
+      type: String,
+      default: "INR",
+    },
+
+    interval: {
+      type: String,
+      default: "day",
+    },
+
+    durationDays: {
+      type: Number,
+      default: 30,
+      min: 1,
+      max: 365,
+    },
+
+    features: {
+      type: [String],
+      default: [],
+    },
+
+    accessImages: {
+      type: Boolean,
+      default: true,
+    },
+
+    accessVideos: {
+      type: Boolean,
+      default: true,
+    },
+
+    accessAlbums: {
+      type: Boolean,
+      default: true,
+    },
+
+    featured: {
+      type: Boolean,
+      default: false,
+    },
+
+    active: {
+      type: Boolean,
+      default: true,
+    },
   },
   options,
 );
@@ -319,6 +383,25 @@ const subscriptionSchema = new Schema(
     userId: { ...ref, ref: "User", required: true },
     creatorId: { ...ref, ref: "CreatorProfile", required: true },
     planId: { ...ref, ref: "SubscriptionPlan", required: true },
+    planName: {
+      type: String,
+      default: "",
+    },
+
+    accessImages: {
+      type: Boolean,
+      default: true,
+    },
+
+    accessVideos: {
+      type: Boolean,
+      default: true,
+    },
+
+    accessAlbums: {
+      type: Boolean,
+      default: true,
+    },
     status: { type: String, enum: ["PENDING", "ACTIVE", "PAST_DUE", "CANCELLED", "EXPIRED"], default: "PENDING" },
     provider: String,
     providerCustomerId: String,

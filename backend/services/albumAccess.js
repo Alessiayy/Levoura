@@ -1,6 +1,7 @@
 import { Album, AlbumPurchase } from "../models/albums.js";
 import { Subscription } from "../models/index.js";
 import { HttpError } from "../lib/errors.js";
+import { hasMembershipAccess } from "./membershipAccess.js";
 
 export async function canAccessAlbum(user, album) {
   if (user?.role === "ADMIN") return true;
@@ -16,16 +17,8 @@ export async function canAccessAlbum(user, album) {
   if (!user) return false;
 
   if (album.accessType === "PREMIUM") {
-    return Boolean(
-      await Subscription.exists({
-        userId: user._id,
-        creatorId: album.creatorId,
-        status: "ACTIVE",
-        currentPeriodEnd: { $gt: new Date() },
-      }),
-    );
+    return hasMembershipAccess(user, album.creatorId, "accessAlbums");
   }
-
   if (album.accessType === "PAID") {
     return Boolean(
       await AlbumPurchase.exists({

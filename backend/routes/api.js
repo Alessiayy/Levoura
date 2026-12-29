@@ -12,6 +12,8 @@ import adminImagesRouter from "./adminImages.js";
 import adminAlbumsRouter from "./adminAlbums.js";
 import { albumAccessInfo, requireAlbumAccess } from "../services/albumAccess.js";
 import albumExtrasRouter from "./albumExtras.js";
+import adminMembershipsRouter from "./adminMemberships.js";
+import { hasMembershipAccess } from "../services/membershipAccess.js";
 import adminCreatorsRouter from "./adminCreators.js";
 import {
   AuditLog,
@@ -114,7 +116,20 @@ async function enrichCreators(items) {
       _count: { followers: fm.get(String(c._id)) || 0, subscriptions: sm.get(String(c._id)) || 0, videos: vm.get(String(c._id)) || 0 },
       plans: plans
         .filter((p) => String(p.creatorId) === String(c._id))
-        .map((p) => ({ id: String(p._id), name: p.name, description: p.description, priceMinor: p.priceMinor, currency: p.currency, interval: p.interval })),
+        .map((p) => ({
+          id: String(p._id),
+          name: p.name,
+          description: p.description,
+          priceMinor: p.priceMinor,
+          currency: p.currency,
+          interval: p.interval,
+          durationDays: p.durationDays || 30,
+          features: p.features || [],
+          accessImages: p.accessImages !== false,
+          accessVideos: p.accessVideos !== false,
+          accessAlbums: p.accessAlbums !== false,
+          featured: Boolean(p.featured),
+        })),
     }),
   );
 }
@@ -322,15 +337,7 @@ router.get(
 
     if (!video.albumId && video.visibility === "PREMIUM") {
       if (req.user?.role !== "ADMIN") {
-        const entitled = req.user
-          ? await Subscription.exists({
-              userId: req.user._id,
-              creatorId: video.creatorId,
-              status: "ACTIVE",
-
-              $or: [{ currentPeriodEnd: null }, { currentPeriodEnd: { $gt: new Date() } }],
-            })
-          : null;
+        const entitled = await hasMembershipAccess(req.user, video.creatorId, "accessVideos");
 
         if (!entitled) {
           throw new HttpError(403, "SUBSCRIPTION_REQUIRED", "Active membership is required.");
@@ -641,26 +648,9 @@ router.delete(
 router.post(
   "/subscriptions/checkout",
   requireAuth,
+
   asyncRoute(async (req, res) => {
-    const plan = await SubscriptionPlan.findById(id(z.string().parse(req.body.planId))).lean();
-    if (!plan || !plan.active) throw new HttpError(404, "PLAN_NOT_FOUND", "Subscription plan not found.");
-    const subscription = await Subscription.findOneAndUpdate(
-        { userId: req.user._id, creatorId: plan.creatorId },
-        { $set: { planId: plan._id, status: "PENDING" } },
-        { new: true, upsert: true, setDefaultsOnInsert: true },
-      ),
-      payment = await Payment.create({
-        userId: req.user._id,
-        subscriptionId: subscription._id,
-        provider: process.env.PAYMENT_PROVIDER || "unconfigured",
-        amountMinor: plan.priceMinor,
-        currency: plan.currency,
-        idempotencyKey: opaqueToken(),
-      }),
-      checkout = await payments.createCheckout({ amountMinor: plan.priceMinor, currency: plan.currency, receipt: String(payment._id) });
-    payment.providerOrderId = checkout.id;
-    await payment.save();
-    res.status(201).json({ checkout, paymentId: String(payment._id) });
+    throw new HttpError(503, "CHECKOUT_UNAVAILABLE", "Membership checkout is not enabled yet.");
   }),
 );
 router.post(
@@ -674,31 +664,9 @@ router.post(
 );
 router.post(
   "/webhooks/razorpay",
+
   asyncRoute(async (req, res) => {
-    if (payments.constructor.name !== "RazorpayAdapter" || !payments.configured) throw new HttpError(503, "PAYMENTS_NOT_CONFIGURED", "Razorpay is not configured.");
-    if (!payments.verifyWebhook(req.rawBody, req.get("x-razorpay-signature"))) throw new HttpError(400, "WEBHOOK_SIGNATURE_INVALID", "Invalid webhook signature.");
-    const event = req.body,
-      externalId = z.string().parse(event.event ? `${event.event}:${event.payload?.payment?.entity?.id || event.payload?.order?.entity?.id}` : undefined);
-    let record = await WebhookEvent.findOne({ provider: "razorpay", externalId });
-    if (record?.processedAt) return res.status(204).end();
-    record = record || (await WebhookEvent.create({ provider: "razorpay", externalId, payload: event }));
-    if (event.event === "payment.captured") {
-      const e = event.payload.payment.entity,
-        payment = await Payment.findOne({ providerOrderId: e.order_id });
-      if (!payment) throw new HttpError(404, "PAYMENT_NOT_FOUND", "Payment record not found.");
-      payment.status = "PAID";
-      payment.providerPaymentId = e.id;
-      payment.raw = e;
-      await payment.save();
-      if (payment.subscriptionId)
-        await Subscription.updateOne(
-          { _id: payment.subscriptionId },
-          { $set: { status: "ACTIVE", provider: "razorpay", currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + 30 * 86400000) } },
-        );
-    }
-    record.processedAt = new Date();
-    await record.save();
-    res.status(204).end();
+    throw new HttpError(503, "PAYMENTS_NOT_ENABLED", "Payment processing is not enabled.");
   }),
 );
 
@@ -921,5 +889,6 @@ router.use("/admin/creators", adminCreatorsRouter);
 router.use(adminImagesRouter);
 router.use(adminAlbumsRouter);
 router.use(albumExtrasRouter);
+router.use(adminMembershipsRouter);
 
 export default router;

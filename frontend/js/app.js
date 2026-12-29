@@ -24,6 +24,8 @@ import { imageForm } from "../pages/studio/imageForms.js";
 import { initLightbox } from "../components/lightbox/lightbox.js";
 import { renderStudio, videoRows } from "../pages/studio/studio.js";
 import { albumForm } from "../pages/creator/albums.js";
+
+import { openMembershipEditor } from "../pages/studio/memberships.js";
 import { videoForm, creatorForm, categoryForm, tierForm } from "../pages/studio/forms.js";
 const pages = {
   home: renderHome,
@@ -58,11 +60,10 @@ function recordHistory(id, played = true) {
   });
 }
 function joinCreator(id) {
-  const creator = findCreator(id);
-  openModal(
-    `Join ${creator.name}`,
-    `<p>Choose a membership. Access activates only after verified payment.</p><form id="membership-form" data-id="${creator.id}" class="tier-choices">${creator.tiers.map((tier, i) => `<label class="tier-choice"><input type="radio" name="tier" value="${tier.id}" ${i === 0 ? "checked" : ""}><span><strong>${tier.name}</strong><small>₹${tier.price} / month · ${tier.features.join(", ")}</small></span></label>`).join("")}<button class="btn btn-primary">Continue to secure checkout</button></form>`,
-  );
+  go("creator", {
+    id,
+    tab: "memberships",
+  });
 }
 function confirmAction(title, text, action, id = "") {
   openModal(title, `<p>${text}</p><div class="actions end"><button class="btn" data-close>Cancel</button><button class="btn danger" data-confirm="${action}|${id}">Confirm</button></div>`);
@@ -492,7 +493,9 @@ document.addEventListener("click", (event) => {
       "deleteCategory",
       d.deleteCategory,
     );
-  if (d.manageTiers) tierForm(findCreator(d.manageTiers));
+  if (d.manageTiers) {
+    return openMembershipEditor(findCreator(d.manageTiers), render);
+  }
   if (d.addTier) {
     const creator = findCreator(d.addTier);
     store.update(() => creator.tiers.push({ id: `${creator.id}-${Date.now()}`, name: "New tier", price: 12.99, level: creator.tiers.length, features: ["Exclusive content"] }));
