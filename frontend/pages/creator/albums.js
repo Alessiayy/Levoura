@@ -42,7 +42,15 @@ export function renderCreatorAlbums(state, creator) {
                    </div>`
               }
 
-              ${album.locked ? `<span class="album-lock">🔒</span>` : ""}
+              ${
+                album.locked
+                  ? `
+    <div class="levoura-lock-layer">
+      <span class="levoura-lock"></span>
+    </div>
+  `
+                  : ""
+              }
 
             </div>
 

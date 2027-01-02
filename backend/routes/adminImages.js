@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { albumAccessInfo, requireAlbumAccess } from "../services/albumAccess.js";
+import { hasMembershipAccess } from "../services/membershipAccess.js";
 
 import { ImagePost, CreatorProfile, Category, Subscription } from "../models/index.js";
 
@@ -358,14 +359,7 @@ router.get(
       .sort({ publishedAt: -1 })
       .lean();
 
-    const subscribed = req.user
-      ? await Subscription.exists({
-          userId: req.user._id,
-          creatorId,
-          status: "ACTIVE",
-          currentPeriodEnd: { $gt: new Date() },
-        })
-      : false;
+    const subscribed = await hasMembershipAccess(req.user, creatorId, "accessImages");
 
     res.set("Cache-Control", "private, no-store");
 
@@ -420,14 +414,7 @@ router.get(
       if (post.albumId) {
         await requireAlbumAccess(req.user, post);
       } else if (post.visibility === "PREMIUM") {
-        const subscription = req.user
-          ? await Subscription.exists({
-              userId: req.user._id,
-              creatorId: post.creatorId,
-              status: "ACTIVE",
-              currentPeriodEnd: { $gt: new Date() },
-            })
-          : null;
+        const subscription = await hasMembershipAccess(req.user, post.creatorId, "accessImages");
 
         if (!subscription) {
           throw new HttpError(403, "SUBSCRIPTION_REQUIRED", "Subscribe to unlock this image.");

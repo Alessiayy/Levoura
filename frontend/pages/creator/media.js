@@ -96,9 +96,7 @@ export function renderCreatorMedia(state, creator, videos, videoCard, params) {
 
                     <div class="locked-media">
 
-                      <span class="media-lock-icon">
-                        🔒
-                      </span>
+                      <span class="levoura-lock" aria-hidden="true"></span>
 
                       <strong>
   ${post.albumId ? "Album Exclusive Content" : "Premium Content"}
@@ -174,8 +172,8 @@ export function renderCreatorMedia(state, creator, videos, videoCard, params) {
                   <div class="creator-photo-info">
 
                     <div class="media-post-label">
-                      ${escapeHtml(post.visibility)}
-                    </div>
+  ${escapeHtml(post.albumAccessType || post.visibility)}
+</div>
 
                     <h3>
                       ${escapeHtml(post.title)}

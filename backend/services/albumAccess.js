@@ -19,6 +19,7 @@ export async function canAccessAlbum(user, album) {
   if (album.accessType === "PREMIUM") {
     return hasMembershipAccess(user, album.creatorId, "accessAlbums");
   }
+  
   if (album.accessType === "PAID") {
     return Boolean(
       await AlbumPurchase.exists({

@@ -17,7 +17,8 @@ export function imageForm(state, post = null) {
       <div class="field full">
         <label>Assign to Model *</label>
 
-        <select name="creatorId" required>
+        <select name="creatorId" required
+  ${post?.albumId ? "disabled" : ""}>
 
           <option value="">Select model</option>
 
@@ -72,7 +73,8 @@ export function imageForm(state, post = null) {
       <div class="field">
         <label>Visibility</label>
 
-        <select name="visibility">
+        <select name="visibility"
+  ${post?.albumId ? "disabled" : ""}>
 
           ${["FREE", "PREMIUM", "PRIVATE", "UNLISTED"]
             .map(
@@ -86,6 +88,17 @@ export function imageForm(state, post = null) {
             .join("")}
 
         </select>
+
+        ${
+          post?.albumId
+            ? `
+    <small class="album-edit-notice">
+      Access is managed by the assigned album.
+      Current access: ${escapeHtml(post.albumAccessType || "Restricted")}
+    </small>
+  `
+            : ""
+        }
       </div>
 
       <div class="field full">
@@ -152,7 +165,8 @@ export function imageForm(state, post = null) {
       <div class="field">
         <label>Status</label>
 
-        <select name="status">
+        <select name="status"
+  ${post?.albumId ? "disabled" : ""}>
 
           <option value="DRAFT"
             ${post?.status === "DRAFT" ? "selected" : ""}>

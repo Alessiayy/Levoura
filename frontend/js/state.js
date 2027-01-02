@@ -98,7 +98,13 @@ function normalize(data) {
         subscriptions: data.subscriptions,
         settings: { ...state.user.settings, ...settings },
       }
-    : { ...state.user, settings: { ...state.user.settings, ...settings } };
+    : {
+        ...createSeedData().user,
+        settings: {
+          ...state.user.settings,
+          ...settings,
+        },
+      };
   return {
     ...state,
     offline: false,
@@ -143,6 +149,30 @@ export const store = {
       }
 
       state = normalize(data);
+      state.homeHero = null;
+      state.homeHeroLoaded = false;
+
+      try {
+        const heroResponse = await fetch("/api/homepage/hero", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+
+        console.log("Homepage API status:", heroResponse.status);
+
+        if (!heroResponse.ok) {
+          throw new Error(`Homepage API error: ${heroResponse.status}`);
+        }
+
+        state.homeHero = await heroResponse.json();
+        state.homeHeroLoaded = true;
+
+        console.log("Homepage data:", state.homeHero);
+        console.log("Homepage ready:", state.homeHeroLoaded);
+      } catch (error) {
+        console.error("Homepage loading error:", error);
+      }
+
       state.creatorAlbums = {};
 
       await Promise.allSettled(
@@ -206,7 +236,9 @@ export const store = {
         const csrf = await fetch("/api/auth/csrf", { credentials: "same-origin" }).then((r) => r.json());
         setCsrfToken(csrf.csrfToken);
       }
-    } catch {
+    } catch (error) {
+      console.error("State hydration failed:", error);
+
       state.offline = true;
       state.systemMessage = "Database unavailable. Showing four read-only samples.";
     }

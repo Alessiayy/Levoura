@@ -246,7 +246,7 @@ export function homeAlbumCard(album) {
   return `
     <article class="home-content-card">
 
-      <a class="home-content-image"
+      <a class="home-content-image home-album-cover"
          href="${albumUrl(album.creator, album)}">
 
         ${
@@ -309,7 +309,7 @@ export function homeAlbumCard(album) {
 
           </strong>
 
-          <span>${locked ? "🔒" : "↗"}</span>
+          <span>${locked ? "Locked" : "↗"}</span>
 
         </div>
 
@@ -349,9 +349,7 @@ export function homeImageCard(post) {
         <a class="home-content-image home-locked-image"
            href="${destination}">
 
-          <span class="home-lock-symbol">
-            🔒
-          </span>
+          <span class="levoura-lock" aria-hidden="true"></span>
 
           <strong>Exclusive Content</strong>
 
@@ -402,14 +400,35 @@ export function homeImageCard(post) {
       `
             : `
 
-        <a class="home-content-image"
-           href="${destination}">
+        <a class="home-content-image home-album-cover"
+   href="${albumUrl(album.creator, album)}">
 
-          <div class="home-media-placeholder">
-            ◇
-          </div>
+  ${
+    album.coverUrl
+      ? `
+        <img
+          src="${esc(album.coverUrl)}"
+          loading="lazy"
+          alt="${esc(album.title)}">
+      `
+      : `
+        <div class="home-media-placeholder">
+          ◇
+        </div>
+      `
+  }
 
-        </a>
+  ${
+    locked
+      ? `
+        <div class="levoura-lock-layer">
+          <span class="levoura-lock"></span>
+        </div>
+      `
+      : ""
+  }
+
+</a>
 
       `
       }

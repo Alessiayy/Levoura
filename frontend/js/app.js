@@ -46,12 +46,57 @@ const getState = () => store.get(),
   findVideo = (id) => getState().videos.find((v) => v.id === id),
   findCreator = (id) => getState().creators.find((c) => c.id === id);
 function render() {
-  const route = readRoute(),
-    page = pages[route.name];
-  document.querySelector("#app").innerHTML =
-    `<div class="app-shell ${route.name === "admin" ? "admin-shell" : ""}">${sidebar(route.name)}<main class="main">${navbar(getState(), route.name, route.params.q || "")}<div class="page page-enter">${page ? page(getState(), route.params) : '<div class="empty"><h2>Page not found</h2><a href="#home">Back home</a></div>'}</div></main>${mobileNavbar(route.name)}</div>`;
+  const state = getState();
+
+  let route = readRoute();
+
+  const isAdmin = Boolean(state.user?.id) && state.user.role === "ADMIN" && !state.offline;
+
+  // Prevent unauthorized access to Leader Studio
+
+  if (route.name === "admin" && !isAdmin) {
+    window.history.replaceState(null, "", "#home");
+
+    route = readRoute();
+  }
+
+  const page = pages[route.name];
+
+  document.querySelector("#app").innerHTML = `
+    <div class="app-shell
+      ${route.name === "admin" ? "admin-shell" : ""}">
+
+      ${sidebar(route.name, state)}
+
+      <main class="main">
+
+        ${navbar(state, route.name, route.params.q || "")}
+
+        <div class="page page-enter">
+
+          ${
+            page
+              ? page(state, route.params)
+              : `
+                <div class="empty">
+                  <h2>Page not found</h2>
+                  <a href="#home">Back home</a>
+                </div>
+              `
+          }
+
+        </div>
+
+      </main>
+
+      ${mobileNavbar(route.name)}
+
+    </div>
+  `;
+
   hideLoader();
 }
+
 function recordHistory(id, played = true) {
   store.update((s) => {
     const previous = s.user.history.find((x) => x.videoId === id),

@@ -40,6 +40,12 @@ import {
 const router = express.Router(),
   storage = createStorageAdapter(),
   payments = createPaymentAdapter();
+
+// Administrator-only API protection
+
+router.use("/admin", requireRole("ADMIN"));
+
+router.use("/creator", requireRole("ADMIN"));
 const credentials = z.object({
   email: z
     .string()
@@ -179,7 +185,11 @@ router.post(
     const data = credentials.extend({ name: z.string().min(2).max(80), username: z.string().regex(/^[a-z0-9_]{3,30}$/) }).parse(req.body);
     if (await User.exists({ $or: [{ email: data.email }, { username: data.username }] })) throw new HttpError(409, "ACCOUNT_EXISTS", "Email or username is already registered.");
     const { password, ...profile } = data,
-      user = await User.create({ ...profile, passwordHash: await hashPassword(password) }),
+      user = await User.create({
+        ...profile,
+        role: "VIEWER",
+        passwordHash: await hashPassword(password),
+      }),
       csrf = await createSession(req, res, user);
     res.status(201).json({ user: publicUser(user), csrfToken: csrf });
   }),

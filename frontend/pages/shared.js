@@ -12,7 +12,15 @@ export function context(state) {
       return video.albumLocked === false;
     }
 
-    return video.accessLevel === 0 || Boolean(state.user.subscriptions.find((s) => s.creatorId === video.creatorId && s.status === "active" && s.level >= video.accessLevel));
+    return (
+      video.accessLevel === 0 ||
+      Boolean(
+        state.user.subscriptions.find(
+          (s) => s.creatorId === video.creatorId && String(s.status).toUpperCase() === "ACTIVE" && s.accessVideos !== false && new Date(s.currentPeriodEnd).getTime() > Date.now(),
+        ),
+      )
+    );
+    Boolean(state.user.subscriptions.find((s) => s.creatorId === video.creatorId && s.status === "active" && s.level >= video.accessLevel));
   };
 
   const card = (video, progress) => videoCard(video, { creator: creator(video.creatorId), user: state.user, canAccess, progress });

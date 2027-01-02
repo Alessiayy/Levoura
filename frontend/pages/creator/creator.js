@@ -151,49 +151,84 @@ function renderMemberships(creator) {
   const tiers = creator.tiers || [];
 
   return `
-    <section class="section">
+
+    <section class="section creator-membership-section">
+
+      <div class="section-head">
+
+        <h2>Membership Plans</h2>
+
+      </div>
 
       ${
         tiers.length
           ? `
 
-        <div class="plans">
+        <div class="creator-membership-grid">
 
           ${tiers
             .map(
-              (tier, i) => `
+              (tier) => `
 
-            <article class="plan
-              ${i === 1 ? "featured" : ""}">
+            <article class="creator-membership-card
+              ${tier.featured ? "featured" : ""}">
+
+              ${
+                tier.featured
+                  ? `
+                <span class="membership-featured-label">
+                  Featured Plan
+                </span>
+              `
+                  : ""
+              }
 
               <h3>${escapeHtml(tier.name)}</h3>
 
-              <div class="price">
+              <p>
+                ${escapeHtml(tier.description || "")}
+              </p>
 
-                ${money(tier.price)}
+              <div class="membership-card-price">
 
-                <small>/mo</small>
+                <strong>
+                  ${money(tier.price, tier.currency)}
+                </strong>
+
+                <small>
+                  / ${tier.durationDays || 30} days
+                </small>
 
               </div>
 
-              <ul>
+              <div class="membership-card-benefits">
 
                 ${(tier.features || [])
                   .map(
                     (feature) => `
-                    <li>${escapeHtml(feature)}</li>
-                  `,
+
+                  <div>
+
+                    <span>✓</span>
+
+                    ${escapeHtml(feature)}
+
+                  </div>
+
+                `,
                   )
                   .join("")}
 
-              </ul>
+              </div>
 
-              <button class="btn
-                ${i === 1 ? "btn-primary" : ""}"
+              <small class="membership-payment-note">
+                Separately priced albums are not included.
+              </small>
 
-                data-subscribe="${creator.id}|${tier.id}|${tier.level}">
+              <button class="btn btn-primary"
+                      data-subscribe="${creator.id}|${tier.id}|${tier.level}">
 
-                Choose ${escapeHtml(tier.name)}
+                Choose Membership
 
               </button>
 
