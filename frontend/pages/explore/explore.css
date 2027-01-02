@@ -1,1 +1,351 @@
 .chips{display:flex;gap:9px;overflow:auto;padding:3px 0 15px}.chip{border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:9px 15px;border-radius:999px;white-space:nowrap}.chip.active,.chip:hover{background:#fff0f6;color:var(--primary);border-color:#e95c9633}
+
+
+/* =====================================
+   LEVOURA EXPLORE PAGE
+===================================== */
+
+.explore-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding-top: 22px;
+}
+
+.explore-heading {
+  margin-bottom: 24px;
+}
+
+.explore-heading h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: var(--text);
+}
+
+.explore-heading p {
+  margin: 7px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Search and filter panel */
+
+.explore-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px;
+
+  background: var(--surface);
+
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.explore-search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  background: var(--surface2);
+}
+
+.explore-search-box > span {
+  color: var(--muted);
+  font-size: 24px;
+  padding-left: 5px;
+}
+
+.explore-search-box input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+
+  padding: 8px 3px;
+
+  background: transparent;
+  border: 0;
+  outline: none;
+
+  color: var(--text);
+  font-size: 14px;
+}
+
+.explore-search-box .btn {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 8px 18px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+/* Content tabs */
+
+.explore-type-tabs {
+  display: flex;
+  gap: 8px;
+
+  overflow-x: auto;
+
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.explore-type-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.explore-type-tab {
+  flex-shrink: 0;
+
+  padding: 9px 15px;
+
+  white-space: nowrap;
+  color: var(--muted);
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.explore-type-tab:hover,
+.explore-type-tab.active {
+  background: #e95c9615;
+  border-color: #e95c963c;
+  color: var(--primary);
+}
+
+/* Dropdowns */
+
+.explore-filter-row {
+  display: grid;
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: 12px;
+}
+
+.explore-filter-row select {
+  min-width: 0;
+  width: 100%;
+  height: 42px;
+
+  padding: 8px 12px;
+
+  color: var(--text);
+  background: var(--surface2);
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
+  font-size: 13px;
+}
+
+.explore-filter-row select:disabled {
+  opacity: 0.5;
+}
+
+/* Results */
+
+.explore-results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin: 22px 0;
+
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.explore-results-bar a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* Content sections */
+
+.explore-section {
+  margin-bottom: 34px;
+  min-width: 0;
+}
+
+.explore-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.explore-section-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.explore-section-heading a {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.explore-page .home-content-grid,
+.explore-page .creator-grid {
+  display: grid;
+
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 175px), 225px)
+  );
+
+  gap: 16px;
+  align-items: start;
+}
+
+.explore-page .video-grid {
+  display: grid;
+
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 220px), 300px)
+  );
+
+  gap: 16px;
+  align-items: start;
+}
+
+/* Empty result */
+
+.explore-empty {
+  padding: 50px 16px;
+  text-align: center;
+
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+
+  background: var(--surface);
+}
+
+.explore-empty > span {
+  color: var(--primary);
+  font-size: 32px;
+}
+
+.explore-empty h2 {
+  margin: 10px 0;
+  font-size: 18px;
+}
+
+.explore-empty p {
+  margin-bottom: 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* MOBILE */
+
+@media (max-width: 760px) {
+
+  .explore-page {
+    padding-top: 12px;
+  }
+
+  .explore-heading {
+    margin-bottom: 16px;
+  }
+
+  .explore-heading h1 {
+    font-size: 27px;
+  }
+
+  .explore-heading p {
+    font-size: 12px;
+  }
+
+  .explore-filter-panel {
+    padding: 12px;
+    gap: 12px;
+    border-radius: 12px;
+  }
+
+  .explore-search-box {
+    gap: 5px;
+    padding: 5px 7px;
+  }
+
+  .explore-search-box input {
+    font-size: 12px;
+  }
+
+  .explore-search-box .btn {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .explore-type-tab {
+    font-size: 11px;
+    padding: 8px 12px;
+  }
+
+  .explore-filter-row {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 8px;
+  }
+
+  .explore-filter-row select {
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+
+  .explore-filter-row select:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .explore-page .home-content-grid,
+  .explore-page .creator-grid,
+  .explore-page .video-grid {
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+  }
+
+  .explore-section-heading h2 {
+    font-size: 17px;
+  }
+
+  .explore-section {
+    margin-bottom: 26px;
+  }
+
+}
+
+
+[data-theme="dark"] .explore-filter-row select {
+  color-scheme: dark;
+}
+
+[data-theme="light"] .explore-filter-row select {
+  color-scheme: light;
+}
+
+.explore-filter-row select option {
+  background: var(--surface);
+  color: var(--text);
+}

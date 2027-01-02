@@ -3,6 +3,24 @@ import { escapeHtml } from "../../js/utils/helpers.js";
 import { renderHomepageSettings } from "./homepage.js";
 
 export function renderStudio(state, params) {
+  if (!state.user?.id || state.user.role !== "ADMIN" || state.offline) {
+    return `
+    <section class="panel">
+
+      <h2>Access Denied</h2>
+
+      <p>
+        This section is available to administrators only.
+      </p>
+
+      <a href="#home" class="btn btn-primary">
+        Back to Homepage
+      </a>
+
+    </section>
+  `;
+  }
+
   const view = params.view || "overview";
   return `<div class="page-head"><div class="eyebrow">Leader Studio</div><h1 class="page-title">Good morning, Leader ✦</h1></div><div class="admin-tabs">${[
     ["overview", "Overview"],
@@ -273,6 +291,11 @@ const creators = (state) => `
                 <button data-edit-creator="${c.id}">
                   Edit
                 </button>
+
+                <button class="danger-text"
+        data-delete-creator="${c.id}">
+  Delete
+</button>
 
                 ${
                   c.active

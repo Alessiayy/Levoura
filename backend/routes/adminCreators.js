@@ -6,7 +6,7 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-
+import { deleteCreatorCascade } from "../services/creatorDeletion.js";
 import { CreatorProfile, Category } from "../models/index.js";
 
 import { requireRole } from "../middleware/auth.js";
@@ -46,7 +46,7 @@ function receiveImages(req, res, next) {
   });
 }
 
-async function saveImage(file, width, height) {
+async function saveImage(file, width, height, fit = "cover") {
   if (!file) return undefined;
 
   let buffer;
@@ -62,7 +62,14 @@ async function saveImage(file, width, height) {
       throw new Error("Unsupported image");
     }
 
-    buffer = await image.rotate().resize(width, height, { fit: "cover" }).webp({ quality: 85 }).toBuffer();
+    buffer = await image
+      .rotate()
+      .resize(width, height, {
+        fit,
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 88 })
+      .toBuffer();
   } catch {
     throw new HttpError(400, "INVALID_IMAGE", "Image is invalid or too large.");
   }
@@ -143,7 +150,7 @@ async function saveCreator(req, res) {
     throw new HttpError(409, "USERNAME_EXISTS", "Username already exists.");
   }
 
-  const avatarUrl = await saveImage(req.files?.avatarFile?.[0], 500, 500);
+  const avatarUrl = await saveImage(req.files?.avatarFile?.[0], 1200, 1200, "inside");
 
   const coverUrl = await saveImage(req.files?.coverFile?.[0], 1500, 500);
 
@@ -173,7 +180,12 @@ async function saveCreator(req, res) {
     }
   } catch (error) {
     if (error.code === 11000) {
-      throw new HttpError(409, "CREATOR_EXISTS", "Username already exists.");
+      console.error("Creator duplicate key:", {
+        keyPattern: error.keyPattern,
+        keyValue: error.keyValue,
+      });
+
+      throw new HttpError(409, "CREATOR_EXISTS", "Duplicate creator field: " + Object.keys(error.keyPattern || {}).join(", "));
     }
 
     throw error;
@@ -209,5 +221,19 @@ router.get(
 
 router.post("/", receiveImages, asyncRoute(saveCreator));
 router.patch("/:id", receiveImages, asyncRoute(saveCreator));
+
+router.delete(
+  "/:id",
+
+  asyncRoute(async (req, res) => {
+    if (req.body?.confirmation !== "DELETE") {
+      throw new HttpError(400, "CONFIRMATION_REQUIRED", "Type DELETE to permanently delete this creator.");
+    }
+
+    const result = await deleteCreatorCascade(req.params.id, req.user._id);
+
+    res.json(result);
+  }),
+);
 
 export default router;

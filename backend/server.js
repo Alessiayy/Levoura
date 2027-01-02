@@ -18,6 +18,7 @@ import express from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { ZodError } from "zod";
+import { startMediaCleanup } from "./services/mediaCleanup.js";
 
 import api from "./routes/api.js";
 import { loadSession, requireCsrf } from "./middleware/auth.js";
@@ -119,6 +120,7 @@ let server;
 
 try {
   await connectDatabase();
+  startMediaCleanup();
 
   server = app.listen(port, () => {
     console.log(`Levoura running: http://localhost:${port}`);

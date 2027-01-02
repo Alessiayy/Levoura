@@ -46,6 +46,16 @@ const getState = () => store.get(),
   findVideo = (id) => getState().videos.find((v) => v.id === id),
   findCreator = (id) => getState().creators.find((c) => c.id === id);
 function render() {
+  const focusedInput = document.activeElement;
+
+  const preserveSearchFocus = ["global-search", "creator-search"].includes(focusedInput?.id);
+
+  const searchInputId = preserveSearchFocus ? focusedInput.id : null;
+
+  const selectionStart = preserveSearchFocus ? focusedInput.selectionStart : null;
+
+  const selectionEnd = preserveSearchFocus ? focusedInput.selectionEnd : null;
+
   const state = getState();
 
   let route = readRoute();
@@ -93,6 +103,18 @@ function render() {
 
     </div>
   `;
+
+  if (preserveSearchFocus && ((searchInputId === "global-search" && route.name === "search") || (searchInputId === "creator-search" && route.name === "creators"))) {
+    const input = document.getElementById(searchInputId);
+
+    if (input) {
+      input.focus({
+        preventScroll: true,
+      });
+
+      input.setSelectionRange(selectionStart ?? input.value.length, selectionEnd ?? input.value.length);
+    }
+  }
 
   hideLoader();
 }
@@ -634,7 +656,9 @@ document.addEventListener("click", (event) => {
     toast("Video status updated");
     render();
   }
-  if (d.deleteVideo) confirmAction("Delete video?", "Remove it from catalog, favorites and history.", "deleteVideo", d.deleteVideo);
+  if (d.deleteVideo) {
+    confirmAction("Delete Video?", "This video and its managed storage assets will be permanently removed.", "deleteVideo", d.deleteVideo);
+  }
   if (d.addCreator !== undefined) creatorForm(getState());
   if (d.editCreator)
     creatorForm(
@@ -642,12 +666,13 @@ document.addEventListener("click", (event) => {
       getState().adminCreators?.find((c) => c.id === d.editCreator),
     );
   if (d.deleteCreator)
-    confirmAction(
-      "Delete creator?",
-      getState().videos.some((v) => v.creatorId === d.deleteCreator) ? "Reassign or delete this creator’s videos first." : "Remove this creator.",
-      "deleteCreator",
-      d.deleteCreator,
-    );
+    if (d.deleteCreator) {
+      const creator = getState().adminCreators?.find((c) => c.id === d.deleteCreator);
+
+      if (creator) {
+        openCreatorDeleteModal(creator);
+      }
+    }
   if (d.addCategory !== undefined) categoryForm();
   if (d.editCategory) {
     const category = getState().adminCategories.find((c) => c.id === d.editCategory);
@@ -841,16 +866,42 @@ document.addEventListener("change", (event) => {
   if (event.target.id === "admin-video-status") filterVideos();
 });
 let debounce;
+
 document.addEventListener("input", (event) => {
-  if (event.target.id === "global-search") {
+  const input = event.target;
+
+  if (input.id === "global-search") {
     clearTimeout(debounce);
-    debounce = setTimeout(() => go("search", { q: event.target.value }), 250);
+
+    debounce = setTimeout(() => {
+      if (input.isConnected && document.activeElement === input) {
+        go("search", {
+          q: input.value,
+        });
+      }
+    }, 400);
+
+    return;
   }
-  if (event.target.id === "creator-search") {
+
+  if (input.id === "creator-search") {
     clearTimeout(debounce);
-    debounce = setTimeout(() => go("creators", { q: event.target.value, category: readRoute().params.category || "All" }), 250);
+
+    debounce = setTimeout(() => {
+      if (input.isConnected && document.activeElement === input) {
+        go("creators", {
+          ...readRoute().params,
+          q: input.value,
+        });
+      }
+    }, 400);
+
+    return;
   }
-  if (event.target.id === "admin-video-search") filterVideos();
+
+  if (input.id === "admin-video-search") {
+    filterVideos();
+  }
 });
 function filterVideos() {
   const q = (document.querySelector("#admin-video-search")?.value || "").toLowerCase(),
@@ -1638,4 +1689,162 @@ document.addEventListener(
 
     reader.readAsDataURL(file);
   },
+);
+function openCreatorDeleteModal(creator) {
+  if (getState().user.role !== "ADMIN") {
+    return toast("Admin access required", "error");
+  }
+
+  openModal(
+    "Delete Creator?",
+    `
+      <div class="delete-dialog">
+
+        <div class="delete-warning-icon">
+          !
+        </div>
+
+        <h3>${escapeHtml(creator.name)}</h3>
+
+        <p>
+          This creator and associated content
+          will be permanently deleted.
+        </p>
+
+        <ul class="delete-impact-list">
+          <li>Creator profile and cover image</li>
+          <li>All associated albums</li>
+          <li>All image posts and videos</li>
+          <li>Followers and video history</li>
+          <li>Associated managed storage files</li>
+        </ul>
+
+        <div class="delete-warning-box">
+          This action cannot be undone.
+          Active memberships and purchased albums
+          must be resolved before deletion.
+        </div>
+
+        <form id="creator-delete-form"
+              data-id="${escapeHtml(creator.id)}">
+
+          <label>Type DELETE to confirm</label>
+
+          <input
+            name="confirmation"
+            placeholder="DELETE"
+            autocomplete="off"
+            pattern="DELETE"
+            required
+          >
+
+          <div class="delete-dialog-actions">
+
+            <button type="button"
+                    class="btn"
+                    data-close>
+              Cancel
+            </button>
+
+            <button type="submit"
+                    class="btn delete-permanent-btn">
+              Delete Permanently
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+    `,
+  );
+}
+
+document.addEventListener(
+  "submit",
+  async (event) => {
+    const form = event.target;
+
+    if (form.id !== "creator-delete-form") return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (getState().user.role !== "ADMIN") {
+      return toast("Admin access required", "error");
+    }
+
+    const confirmation = form.elements.confirmation.value.trim();
+
+    if (confirmation !== "DELETE") {
+      return toast("Type DELETE to confirm", "error");
+    }
+
+    const button = form.querySelector('button[type="submit"]');
+
+    button.disabled = true;
+    button.textContent = "Deleting...";
+
+    try {
+      const result = await request(`/admin/creators/${form.dataset.id}`, {
+        method: "DELETE",
+        body: { confirmation },
+      });
+
+      closeModal();
+
+      await store.hydrate();
+
+      render();
+
+      toast(`Creator deleted. Storage cleanup scheduled.`);
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Delete Permanently";
+    }
+  },
+  true,
+);
+
+document.addEventListener(
+  "click",
+  async (event) => {
+    const button = event.target.closest("[data-confirm]");
+
+    if (!button) return;
+
+    const [action, id] = button.dataset.confirm.split("|");
+
+    if (action !== "deleteVideo") return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (getState().user.role !== "ADMIN") {
+      return toast("Admin access required", "error");
+    }
+
+    button.disabled = true;
+
+    try {
+      await request(`/creator/videos/${id}`, {
+        method: "DELETE",
+      });
+
+      closeModal();
+
+      await store.hydrate();
+
+      render();
+
+      toast("Video deleted successfully");
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  },
+  true,
 );

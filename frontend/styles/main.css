@@ -3316,3 +3316,116 @@ select:disabled {
     text-align: center;
   }
 }
+
+
+/* Permanent deletion dialog */
+
+.delete-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.delete-warning-icon {
+  display: grid;
+  place-items: center;
+
+  width: 54px;
+  height: 54px;
+
+  border-radius: 16px;
+  border: 1px solid #ef444455;
+
+  background: #ef444418;
+  color: #ef4444;
+
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.delete-dialog h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.delete-dialog p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.delete-impact-list {
+  list-style: none;
+  padding: 15px;
+  margin: 0;
+
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.delete-impact-list li {
+  padding: 7px 0;
+  font-size: 13px;
+}
+
+.delete-impact-list li::before {
+  content: "×";
+  margin-right: 9px;
+  color: #ef4444;
+  font-weight: 800;
+}
+
+.delete-warning-box {
+  padding: 13px;
+
+  border: 1px solid #ef444444;
+  background: #ef444410;
+  border-radius: 10px;
+
+  color: #ef7777;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#creator-delete-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#creator-delete-form input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.delete-dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 10px;
+}
+
+.delete-permanent-btn {
+  background: #d83d53 !important;
+  color: white !important;
+  border-color: #d83d53 !important;
+}
+
+.delete-permanent-btn:hover {
+  background: #b92d43 !important;
+}
+
+.delete-permanent-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .delete-dialog-actions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -243,84 +243,67 @@ export function homeHero(creator) {
 export function homeAlbumCard(album) {
   const locked = album.locked !== false && album.accessType !== "FREE";
 
+  const destination = esc(albumUrl(album.creator, album));
+
   return `
-    <article class="home-content-card">
+    <article class="home-content-card home-album-card">
 
-      <a class="home-content-image home-album-cover"
-         href="${albumUrl(album.creator, album)}">
+      <a class="home-card-link"
+         href="${destination}">
 
-        ${
-          album.coverUrl
-            ? `
+        <div class="home-content-image home-album-cover">
 
-          <img src="${esc(album.coverUrl)}"
-               loading="lazy"
-               alt="${esc(album.title)}">
+          ${
+            album.coverUrl
+              ? `<img src="${esc(album.coverUrl)}"
+                      loading="lazy"
+                      alt="${esc(album.title)}">`
+              : `<div class="home-media-placeholder">◇</div>`
+          }
 
-        `
-            : `
+          <span class="cinema-badge">
+            ${esc(album.accessType)}
+          </span>
 
-          <div class="home-media-placeholder">
-            ◇
-          </div>
-
-        `
-        }
-
-      </a>
-
-      <div class="home-content-info">
-
-        <span class="home-access-label">
-
-          ${esc(album.accessType)}
-
-        </span>
-
-        <h3>
-
-          <a href="${albumUrl(album.creator, album)}">
-
-            ${esc(album.title)}
-
-          </a>
-
-        </h3>
-
-        <a class="home-creator-link"
-           href="${creatorUrl(album.creator)}">
-
-          ${esc(album.creator.name)}
-
-        </a>
-
-        <p>
-
-          ${Number(album.imageCount || 0)} Images ·
-          ${Number(album.videoCount || 0)} Videos
-
-        </p>
-
-        <div class="home-content-footer">
-
-          <strong>
-
-            ${album.accessType === "PAID" ? price(album.priceMinor) : album.accessType === "FREE" ? "Free" : "Members only"}
-
-          </strong>
-
-          <span>${locked ? "Locked" : "↗"}</span>
+          ${
+            locked
+              ? `<span class="cinema-corner-lock">
+                   <span class="levoura-lock"
+                         aria-label="Locked"></span>
+                 </span>`
+              : ""
+          }
 
         </div>
 
-        <a class="btn btn-primary"
-           href="${albumUrl(album.creator, album)}">
+        <div class="home-content-info">
 
-          ${locked ? "View Album" : "Open Album"}
+          <h3>${esc(album.title)}</h3>
 
-        </a>
+          <span class="home-creator-link">
+            ${esc(album.creator.name)}
+          </span>
 
-      </div>
+          <p>
+            ${Number(album.imageCount || 0)} Photos ·
+            ${Number(album.videoCount || 0)} Videos
+          </p>
+
+          <div class="home-content-footer">
+
+            <strong>
+              ${album.accessType === "PAID" ? price(album.priceMinor) : album.accessType === "FREE" ? "Free" : "Members only"}
+            </strong>
+
+            <span>
+              ${locked ? "Locked" : "Open →"}
+            </span>
+
+          </div>
+
+        </div>
+
+      </a>
 
     </article>
   `;
@@ -335,133 +318,108 @@ export function homeImageCard(post) {
 
   const locked = post.locked === true || (protectedContent && post.locked !== false);
 
-  const destination = post.albumId ? albumUrl(post.creator, { id: post.albumId }) : `${creatorUrl(post.creator)}&filter=images`;
+  const destination = esc(post.albumId ? albumUrl(post.creator, { id: post.albumId }) : `${creatorUrl(post.creator)}&filter=images`);
 
   const label = post.albumAccessType || post.visibility || "FREE";
 
   return `
-    <article class="home-content-card">
+    <article class="home-content-card home-photo-card">
 
-      ${
-        locked
-          ? `
+      <div class="cinema-image-frame">
 
-        <a class="home-content-image home-locked-image"
-           href="${destination}">
-
-          <span class="levoura-lock" aria-hidden="true"></span>
-
-          <strong>Exclusive Content</strong>
-
-          <small>
-
-            ${post.albumAccessType === "PAID" ? "Album purchase required" : "Membership required"}
-
-          </small>
-
-        </a>
-
-      `
-          : images.length
+        ${
+          locked
             ? `
+              <a class="home-content-image home-locked-image"
+                 href="${destination}">
 
-        <div class="home-image-gallery"
-             data-lightbox-gallery
-             data-gallery-title="${esc(post.title)}">
+                <span class="levoura-lock"
+                      aria-hidden="true"></span>
 
-          ${images
-            .map(
-              (image, index) => `
+                <strong>Exclusive Content</strong>
 
-            <a href="${esc(image.url)}"
-               data-lightbox-image
-               ${index > 0 ? "hidden" : ""}>
+                <small>
+                  ${post.albumAccessType === "PAID" ? "Album purchase required" : "Membership required"}
+                </small>
 
-              ${
-                index === 0
-                  ? `
+              </a>
+            `
+            : images.length
+              ? `
+                <div class="home-image-gallery"
+                     data-lightbox-gallery
+                     data-gallery-title="${esc(post.title)}">
 
-                <img src="${esc(image.url)}"
-                     loading="lazy"
-                     alt="${esc(post.title)}">
+                  ${images
+                    .map(
+                      (image, index) => `
+                        <a href="${esc(image.url)}"
+                           data-lightbox-image
+                           aria-label="Open image ${index + 1}"
+                           ${index > 0 ? "hidden" : ""}>
 
+                          ${
+                            index === 0
+                              ? `<img src="${esc(image.url)}"
+                                      loading="lazy"
+                                      alt="${esc(post.title)}">`
+                              : ""
+                          }
+
+                        </a>
+                      `,
+                    )
+                    .join("")}
+
+                </div>
               `
-                  : ""
-              }
+              : `
+                <a class="home-content-image"
+                   href="${destination}">
 
-            </a>
+                  <div class="home-media-placeholder">◇</div>
 
-          `,
-            )
-            .join("")}
+                </a>
+              `
+        }
 
-        </div>
+        <span class="cinema-badge">
+          ${esc(label)}
+        </span>
 
-      `
-            : `
-
-        <a class="home-content-image home-album-cover"
-   href="${albumUrl(album.creator, album)}">
-
-  ${
-    album.coverUrl
-      ? `
-        <img
-          src="${esc(album.coverUrl)}"
-          loading="lazy"
-          alt="${esc(album.title)}">
-      `
-      : `
-        <div class="home-media-placeholder">
-          ◇
-        </div>
-      `
-  }
-
-  ${
-    locked
-      ? `
-        <div class="levoura-lock-layer">
-          <span class="levoura-lock"></span>
-        </div>
-      `
-      : ""
-  }
-
-</a>
-
-      `
-      }
+      </div>
 
       <div class="home-content-info">
 
-        <span class="home-access-label">
-
-          ${esc(label)}
-
-        </span>
-
-        <h3>${esc(post.title)}</h3>
+        <h3>
+          <a href="${destination}">
+            ${esc(post.title)}
+          </a>
+        </h3>
 
         <a class="home-creator-link"
-           href="${creatorUrl(post.creator)}">
+           href="${esc(creatorUrl(post.creator))}">
 
           ${esc(post.creator.name)}
 
         </a>
 
-        <p>
+        <div class="home-content-footer">
 
-          ${Number(post.imageCount ?? images.length)} Photos
+          <p>
+            ${Number(post.imageCount ?? images.length)} Photos
+          </p>
 
-        </p>
+          ${
+            locked
+              ? `<a class="cinema-access-link"
+                    href="${destination}">
+                   Unlock →
+                 </a>`
+              : ""
+          }
 
-        <a class="btn"
-           href="${destination}">
-
-          ${locked ? "View Access Options" : "View Collection"}
-
-        </a>
+        </div>
 
       </div>
 

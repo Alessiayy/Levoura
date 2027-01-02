@@ -102,7 +102,7 @@ export function renderHome(state) {
 
   return `
 
-    <div class="home-page">
+    <div class="home-page ${filter === "all" ? "home-feed" : ""}">
 
       ${renderHomepageHero(state)}
 

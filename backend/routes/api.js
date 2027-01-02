@@ -637,22 +637,52 @@ router.patch(
     res.json(current);
   }),
 );
+
 router.delete(
   "/creator/videos/:id",
   requireRole("ADMIN"),
+
   asyncRoute(async (req, res) => {
     const video = await Video.findById(id(req.params.id));
-    if (!video || (req.user.role !== "ADMIN" && String(video.creatorId) !== String(req.user.creator?._id))) throw new HttpError(404, "NOT_FOUND", "Video not found.");
-    const assets = await VideoAsset.find({ videoId: video._id }).lean();
-    for (const asset of assets) if (asset.storageKey) await storage.deleteVideo({ storageKey: asset.storageKey });
+
+    if (!video) {
+      throw new HttpError(404, "NOT_FOUND", "Video not found.");
+    }
+
+    // Prevent deletion of videos assigned to albums
+
+    if (video.albumId) {
+      throw new HttpError(409, "ALBUM_ASSIGNMENT", "Remove this video from its album before deleting.");
+    }
+
+    const assets = await VideoAsset.find({
+      videoId: video._id,
+    }).lean();
+
+    for (const asset of assets) {
+      if (asset.storageKey) {
+        await storage.deleteVideo({
+          storageKey: asset.storageKey,
+        });
+      }
+    }
+
     await Promise.all([
       Video.deleteOne({ _id: video._id }),
+
       VideoAsset.deleteMany({ videoId: video._id }),
+
       Favorite.deleteMany({ videoId: video._id }),
+
       WatchHistory.deleteMany({ videoId: video._id }),
-      VideoProcessingJob.deleteMany({ videoId: video._id }),
+
+      VideoProcessingJob.deleteMany({
+        videoId: video._id,
+      }),
     ]);
+
     await audit(req, "video.delete", "Video", video._id);
+
     res.status(204).end();
   }),
 );

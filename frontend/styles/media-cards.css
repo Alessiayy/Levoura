@@ -1,0 +1,1409 @@
+/* =======================================
+   LEVOURA CINEMATIC CARD DESIGN
+======================================= */
+
+.home-section {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Media grids */
+
+.home-content-grid,
+.creator-photo-grid,
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 170px), 1fr)
+  );
+  gap: 16px;
+  align-items: start;
+}
+
+/* Homepage swipe rows */
+
+.home-feed .home-content-grid,
+.home-feed .video-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  grid-auto-columns: clamp(170px, 18%, 230px);
+  gap: 16px;
+
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  padding: 4px 2px 12px;
+  justify-content: start;
+}
+
+.home-feed .video-grid {
+  grid-auto-columns: clamp(220px, 24%, 320px);
+}
+
+.home-feed .home-content-grid::-webkit-scrollbar,
+.home-feed .video-grid::-webkit-scrollbar,
+.home-feed .creators-row::-webkit-scrollbar {
+  display: none;
+}
+
+.home-feed .home-content-card,
+.home-feed .video-card {
+  scroll-snap-align: start;
+}
+
+/* Shared cards */
+
+.home-content-card,
+.creator-photo-card,
+.album-card,
+.video-card {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+
+  background: var(--surface);
+  box-shadow: none;
+
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.home-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Album covers — 3:4 */
+
+.home-album-cover,
+.album-card .album-cover,
+.album-card .album-cover:has(img) {
+  position: relative;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+
+  display: block;
+  overflow: hidden;
+  background: #19151e;
+}
+
+/* Photo covers — 4:5 */
+
+.cinema-image-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #19151e;
+}
+
+.cinema-image-frame .home-content-image,
+.cinema-image-frame .home-image-gallery,
+.cinema-image-frame .home-image-gallery a {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* Preserve complete photographs */
+
+.home-content-image img,
+.home-image-gallery img,
+.album-card .album-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 0;
+}
+
+/* Thumbnail placeholder */
+
+.home-media-placeholder,
+.album-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  background: #19151e;
+  color: #ad7895;
+}
+
+/* Access badge */
+
+.cinema-badge {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 4;
+
+  padding: 5px 8px;
+
+  border: 1px solid #ffffff22;
+  border-radius: 5px;
+
+  color: #ffb7db;
+  background: #21131cce;
+
+  backdrop-filter: blur(10px);
+
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+
+  pointer-events: none;
+}
+
+/* Album corner lock */
+
+.cinema-corner-lock {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 4;
+
+  display: grid;
+  place-items: center;
+
+  width: 42px;
+  height: 42px;
+
+  background: #19101dcc;
+  backdrop-filter: blur(12px);
+  border-radius: 10px;
+}
+
+.cinema-corner-lock .levoura-lock {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  border-width: 1px;
+}
+
+.cinema-corner-lock .levoura-lock::before,
+.cinema-corner-lock .levoura-lock::after {
+  border-width: 1.5px;
+}
+
+/* Locked photos */
+
+.cinema-image-frame .home-locked-image {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+  padding: 12px;
+
+  background:
+    radial-gradient(
+      ellipse at 40% 35%,
+      #622443 0%,
+      #2b192c 42%,
+      #17121d 85%
+    );
+}
+
+.home-photo-card .levoura-lock {
+  width: 64px;
+  height: 64px;
+}
+
+.home-photo-card .home-locked-image strong {
+  font-size: 11px;
+  text-align: center;
+}
+
+.home-photo-card .home-locked-image small {
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Compact card information */
+
+.home-content-info,
+.album-info,
+.creator-photo-info {
+  padding: 12px;
+  gap: 5px;
+  min-width: 0;
+}
+
+.home-content-info h3,
+.album-info h3,
+.creator-photo-info h3 {
+  color: var(--text);
+  margin: 0;
+
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.home-content-info p,
+.home-creator-link,
+.album-info p,
+.creator-photo-info p,
+.creator-photo-info small {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.home-content-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 5px;
+  margin: 5px 0 0;
+}
+
+.home-content-footer strong,
+.album-info > strong {
+  color: var(--primary);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.home-content-footer > span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.cinema-access-link {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+/* Creator profile photos */
+
+.creator-gallery-images {
+  display: block;
+  aspect-ratio: 4 / 5;
+  background: #19151e;
+  padding: 0;
+  overflow: hidden;
+}
+
+.creator-gallery-images a {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+/* One preview per gallery.
+   All images remain available in the lightbox. */
+
+.creator-gallery-images a:not(:first-child) {
+  display: none;
+}
+
+.creator-gallery-images img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+.creator-photo-card .locked-media {
+  aspect-ratio: 4 / 5;
+  min-height: 0;
+  padding: 8px;
+  gap: 6px;
+}
+
+.creator-photo-card .locked-media strong {
+  font-size: 11px;
+}
+
+.creator-photo-card .locked-media small {
+  font-size: 10px;
+}
+
+.creator-photo-card .locked-media .btn {
+  min-height: 30px;
+  padding: 7px 9px;
+  font-size: 10px;
+}
+
+.creator-photo-card .locked-media .levoura-lock {
+  width: 44px;
+  height: 44px;
+}
+
+/* Album profile action */
+
+.album-info > .btn {
+  min-height: 32px;
+  border-radius: 7px;
+  font-size: 11px;
+  padding: 8px;
+}
+
+/* Keep all admin controls */
+
+.album-admin-actions {
+  gap: 5px;
+}
+
+.album-admin-actions .btn {
+  font-size: 10px;
+  padding: 5px 3px;
+}
+
+/* Video cards */
+
+.video-grid {
+  gap: 16px;
+}
+
+.video-card {
+  padding: 0;
+}
+
+.video-card .thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  background: #19151e;
+}
+
+.video-card .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.video-info {
+  padding: 10px;
+}
+
+.video-info h3 {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.video-info .meta {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.video-card .badge,
+.video-card .duration {
+  top: 7px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  font-size: 9px;
+}
+
+.video-card .badge {
+  left: 7px;
+}
+
+.video-card .duration {
+  right: 7px;
+}
+
+.video-card .mini-btn {
+  width: 29px;
+  height: 29px;
+}
+
+.video-card .levoura-lock-layer {
+  background: #19101d99;
+  backdrop-filter: blur(12px);
+}
+
+/* Creator portrait cards */
+
+.creators-row {
+  gap: 14px;
+  scroll-snap-type: x mandatory;
+}
+
+.creators-row .creator-card {
+  flex: 0 0 150px;
+  scroll-snap-align: start;
+}
+
+.creator-card {
+  min-width: 0;
+}
+
+.creator-card .creator-hit {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+
+  border-radius: 12px;
+  aspect-ratio: 3 / 4;
+  background: #19151e;
+  text-align: left;
+}
+
+.creator-card .creator-hit::after {
+  content: "";
+  position: absolute;
+  inset: 35% 0 0;
+  background: linear-gradient(
+    transparent,
+    #100a12ed
+  );
+  pointer-events: none;
+}
+
+.creator-card .creator-hit img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.creator-card .creator-hit strong,
+.creator-card .creator-hit small {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  z-index: 2;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.creator-card .creator-hit strong {
+  bottom: 28px;
+  font-size: 12px;
+}
+
+.creator-card .creator-hit small {
+  bottom: 11px;
+  font-size: 10px;
+  color: #e8dbe7;
+}
+
+.creator-card .follow-mini {
+  width: 100%;
+  margin-top: 6px;
+  border-radius: 7px;
+}
+
+/* Desktop hover only */
+
+@media (hover: hover) and (pointer: fine) {
+
+  .home-content-card:hover,
+  .creator-photo-card:hover,
+  .album-card:hover,
+  .video-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--primary);
+    box-shadow: 0 8px 24px #e95c9618;
+  }
+
+}
+
+.home-card-link:focus-visible,
+.home-content-card a:focus-visible,
+.video-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* =======================================
+   MOBILE RESPONSIVE
+======================================= */
+
+@media (max-width: 760px) {
+
+  .home-content-grid,
+  .creator-photo-grid,
+  .album-grid,
+  .video-grid {
+    grid-template-columns: repeat(
+      2, minmax(0, 1fr)
+    );
+    gap: 10px;
+  }
+
+  .home-feed .home-content-grid,
+  .home-feed .video-grid {
+    grid-template-columns: none;
+    grid-auto-columns: calc((100% - 14px) / 2);
+    gap: 10px;
+  }
+
+  .home-content-card,
+  .album-card,
+  .creator-photo-card,
+  .video-card {
+    border-radius: 10px;
+  }
+
+  .home-content-info,
+  .creator-photo-info,
+  .album-info,
+  .video-info {
+    padding: 9px;
+  }
+
+  .home-content-info h3,
+  .creator-photo-info h3,
+  .album-info h3,
+  .video-info h3 {
+    font-size: 12px;
+  }
+
+  .home-content-info p,
+  .home-creator-link,
+  .video-info .meta {
+    font-size: 10px;
+  }
+
+  .home-content-footer strong {
+    font-size: 14px;
+  }
+
+  .home-photo-card .levoura-lock {
+    width: 53px;
+    height: 53px;
+  }
+
+  .video-card .levoura-video-lock .levoura-lock {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+  }
+
+  .video-card .badge,
+  .video-card .duration {
+    font-size: 8px;
+    padding: 3px 5px;
+  }
+
+  .creators-row .creator-card {
+    flex-basis: 125px;
+  }
+
+  .home-section-heading {
+    gap: 8px;
+  }
+
+  .home-section-heading h2 {
+    font-size: 17px;
+  }
+
+  .home-section-heading p {
+    font-size: 11px;
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .home-content-card,
+  .creator-photo-card,
+  .album-card,
+  .video-card {
+    transition: none;
+  }
+
+}
+
+/* ======================================
+   IMPROVED CREATOR CARDS
+====================================== */
+
+.creators-page .creator-grid {
+  display: grid;
+
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 185px), 220px)
+  );
+
+  gap: 18px;
+  align-items: start;
+}
+
+.creator-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  min-width: 0;
+
+  transition: border-color 0.2s ease;
+}
+
+.creator-card:hover {
+  border-color: var(--primary);
+}
+
+.creator-card .creator-hit {
+  display: block;
+  position: relative;
+
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+
+  background: transparent;
+  text-align: left;
+}
+
+/* Remove old image gradient */
+
+.creator-card .creator-hit::after {
+  display: none;
+}
+
+/* Display original image proportions */
+
+.creator-card .creator-hit img {
+  display: block;
+
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+
+  object-fit: contain;
+  object-position: center;
+
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Move information below photograph */
+
+.creator-card .creator-hit strong,
+.creator-card .creator-hit small {
+  position: static;
+  display: block;
+
+  padding-inline: 12px;
+  white-space: normal;
+}
+
+.creator-card .creator-hit strong {
+  color: var(--text);
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.creator-card .creator-hit small {
+  color: var(--muted);
+  margin-top: 5px;
+  font-size: 11px;
+}
+
+/* Follow button */
+
+.creator-card .follow-mini {
+  display: block;
+
+  width: calc(100% - 24px);
+  margin: 12px;
+
+  min-height: 34px;
+  padding: 8px;
+
+  border: 1px solid #e95c9638;
+  border-radius: 8px;
+
+  background: #e95c9612;
+  color: var(--primary);
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.creator-card .follow-mini:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+.home-feed .creators-row .creator-card {
+  flex-basis: 180px;
+  align-self: flex-start;
+}
+
+@media (max-width: 760px) {
+
+  .creators-page .creator-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+  }
+
+  .home-feed .creators-row .creator-card {
+    flex-basis: 145px;
+  }
+
+  .creator-card .creator-hit strong {
+    font-size: 12px;
+  }
+
+}
+
+/* ======================================
+   LEVOURA PREMIUM SIDEBAR
+====================================== */
+
+@media (min-width: 761px) {
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+
+    padding: 22px 14px;
+    overflow-y: auto;
+
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+
+    scrollbar-width: thin;
+  }
+
+  .sidebar .brand {
+    padding: 6px 10px 22px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .sidebar .levoura-brand-logo {
+    width: 160px;
+    height: 48px;
+    object-fit: contain;
+  }
+
+  .sidebar-navigation {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .sidebar .nav-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+
+    color: var(--muted);
+
+    margin-top: 7px;
+    padding: 18px 12px 8px;
+  }
+
+  .sidebar .nav-link {
+    display: flex;
+    position: relative;
+
+    align-items: center;
+    gap: 12px;
+
+    min-height: 44px;
+    margin: 4px 0;
+    padding: 11px 12px;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    color: var(--muted);
+
+    font-size: 13px;
+    font-weight: 600;
+
+    transition:
+      color 0.2s ease,
+      background 0.2s ease;
+  }
+
+  .sidebar-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+  }
+
+  .sidebar .nav-link:hover {
+    color: var(--text);
+    background: #e95c960a;
+  }
+
+  /* Active tab */
+
+  .sidebar .nav-link.active {
+    background: #e95c9617;
+    color: var(--primary);
+
+    border-color: #e95c9628;
+  }
+
+  .sidebar .nav-link.active::after {
+    content: "";
+
+    position: absolute;
+    right: 5px;
+    top: 25%;
+
+    width: 3px;
+    height: 50%;
+
+    border-radius: 5px;
+    background: var(--primary);
+  }
+
+  /* Settings and Studio */
+
+  .sidebar .sidebar-foot {
+    position: static;
+
+    margin-top: auto;
+    padding-top: 14px;
+
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar .nav-link[href="#admin"] {
+    margin-top: 8px;
+
+    border-color: #e95c9633;
+    background: #e95c960d;
+    color: var(--primary);
+  }
+
+}
+
+@media (max-width: 760px) {
+
+  .sidebar {
+    display: none;
+  }
+
+}
+
+/* Creator name and verified badge */
+
+.creator-card .creator-hit .creator-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.creator-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.creator-verified {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* Hide horizontal scrollbars without disabling swipe */
+
+.platform-filters,
+.home-content-filters,
+.home-category-filters,
+.media-filters,
+.creators-row,
+.admin-tabs {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.platform-filters::-webkit-scrollbar,
+.home-content-filters::-webkit-scrollbar,
+.home-category-filters::-webkit-scrollbar,
+.media-filters::-webkit-scrollbar,
+.creators-row::-webkit-scrollbar,
+.admin-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.platform-filters {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+
+.platform-chip {
+  flex-shrink: 0;
+}
+
+/* ======================================
+   ORIGINAL MEDIA IMAGE RATIO
+====================================== */
+
+/* Album covers */
+
+.home-album-card .home-album-cover:has(img),
+.album-card .album-cover:has(img) {
+  display: block;
+
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+
+  padding: 0;
+  overflow: hidden;
+}
+
+.home-album-card .home-album-cover img,
+.album-card .album-cover img {
+  display: block;
+
+  width: 100%;
+  height: auto;
+
+  aspect-ratio: auto;
+  object-fit: contain;
+
+  margin: 0;
+  border-radius: 0;
+}
+
+/* Homepage unlocked image posts */
+
+.cinema-image-frame:has(.home-image-gallery) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.home-photo-card .home-image-gallery,
+.home-photo-card .home-image-gallery a {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.home-photo-card .home-image-gallery img {
+  display: block;
+
+  width: 100%;
+  height: auto;
+
+  object-fit: contain;
+  aspect-ratio: auto;
+
+  margin: 0;
+}
+
+/* Creator profile gallery */
+
+.creator-gallery-images {
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.creator-gallery-images a {
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.creator-gallery-images img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+/* Preserve locked card dimensions */
+
+.cinema-image-frame:has(.home-locked-image) {
+  aspect-ratio: 4 / 5;
+}
+
+.home-locked-image {
+  height: 100%;
+}
+
+/* Keep cards aligned from top */
+
+.home-content-grid,
+.creator-photo-grid,
+.album-grid {
+  align-items: start;
+}
+
+/* Compact homepage layout */
+
+.home-page {
+  gap: 26px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.home-section {
+  gap: 14px;
+  margin-top: 0;
+}
+
+.home-section-heading {
+  width: 100%;
+  min-width: 0;
+}
+
+.home-section-heading > div {
+  min-width: 0;
+}
+
+.home-section-link {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.home-content-info {
+  padding: 12px;
+  gap: 5px;
+}
+
+.home-album-card,
+.home-photo-card {
+  border-radius: 12px;
+}
+
+/* Prevent main desktop content overflow */
+
+@media (min-width: 761px) {
+
+  .main {
+    width: calc(100% - var(--sidebar));
+    max-width: calc(100% - var(--sidebar));
+    min-width: 0;
+  }
+
+}
+
+@media (max-width: 760px) {
+
+  .home-page {
+    gap: 22px;
+  }
+
+  .home-content-info {
+    padding: 9px;
+  }
+
+}
+
+/* ======================================
+   RESPONSIVE ACCOUNT PAGE
+====================================== */
+
+.account-page {
+  padding-top: 24px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.account-heading h1 {
+  margin: 0 0 20px;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.account-profile-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 18px;
+  padding: 22px;
+
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.account-profile-details {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.account-avatar {
+  display: block;
+  width: 86px;
+  height: 86px;
+  flex-shrink: 0;
+
+  border-radius: 20px;
+  object-fit: cover;
+}
+
+.account-profile-text {
+  min-width: 0;
+}
+
+.account-profile-text h2 {
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 23px;
+  line-height: 1.3;
+}
+
+.account-profile-text span,
+.account-profile-text p {
+  margin: 0;
+
+  color: var(--muted);
+  font-size: 13px;
+
+  overflow-wrap: anywhere;
+}
+
+.account-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.account-actions .btn {
+  min-height: 38px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.account-stats {
+  display: grid;
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.account-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+
+  padding: 18px;
+}
+
+.account-stat-icon {
+  color: var(--primary);
+  font-size: 21px;
+}
+
+.account-stat strong {
+  color: var(--text);
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.account-stat small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.account-menu-link {
+  display: flex;
+  justify-content: space-between;
+
+  margin-bottom: 10px;
+  padding: 14px 16px;
+
+  color: var(--text);
+  background: var(--surface);
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+
+  .account-page {
+    padding-top: 12px;
+  }
+
+  .account-heading h1 {
+    font-size: 24px;
+    margin-bottom: 14px;
+  }
+
+  .account-profile-card {
+    display: block;
+    padding: 16px;
+  }
+
+  .account-profile-details {
+    gap: 12px;
+  }
+
+  .account-avatar {
+    width: 66px;
+    height: 66px;
+    border-radius: 15px;
+  }
+
+  .account-profile-text h2 {
+    font-size: 17px;
+  }
+
+  .account-profile-text span,
+  .account-profile-text p {
+    font-size: 11px;
+  }
+
+  .account-actions {
+    display: grid;
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    margin-top: 18px;
+    gap: 10px;
+  }
+
+  .account-actions .btn {
+    min-width: 0;
+    padding: 10px 6px;
+    font-size: 12px;
+  }
+
+  .account-stats {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .account-stat {
+    padding: 14px;
+  }
+
+}
+
+/* Prevent text cursor on branding */
+
+.mobile-brand,
+.mobile-brand img,
+.sidebar .brand,
+.sidebar .brand img {
+  user-select: none;
+  -webkit-user-select: none;
+
+  caret-color: transparent;
+
+  -webkit-user-drag: none;
+}
+
+.mobile-brand,
+.sidebar .brand {
+  cursor: pointer;
+}
+
+.mobile-brand img,
+.sidebar .brand img {
+  display: block;
+}
+
+/* Clean premium lock design */
+
+.home-photo-card .home-locked-image,
+.cinema-image-frame .home-locked-image,
+.creator-photo-card .locked-media {
+  background: #19151e;
+  box-shadow: none;
+}
+
+/* Remove extra glow from lock background */
+
+.levoura-lock {
+  background: transparent;
+
+  border: 1.5px solid #ed669f;
+
+  box-shadow:
+    0 0 4px rgba(237, 102, 159, 0.3);
+
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Subtle glow only on lock outlines */
+
+.levoura-lock::before,
+.levoura-lock::after {
+  border-color: #ed669f;
+
+  filter: drop-shadow(
+    0 0 2px rgba(237, 102, 159, 0.35)
+  );
+}
+
+/* Disable excessive hover glow */
+
+.home-content-card:hover .levoura-lock,
+.album-card:hover .levoura-lock,
+.video-card:hover .levoura-lock {
+  box-shadow:
+    0 0 4px rgba(237, 102, 159, 0.3);
+}
